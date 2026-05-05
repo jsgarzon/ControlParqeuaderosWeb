@@ -20,10 +20,9 @@ import React, { Component } from "react";
 
 import { Dropdown, Badge, Button, Form } from "react-bootstrap";
 
-import sideBarImage1 from "assets/img/sidebar-1.jpg";
-import sideBarImage2 from "assets/img/sidebar-2.jpg";
-import sideBarImage3 from "assets/img/sidebar-3.jpg";
-import sideBarImage4 from "assets/img/sidebar-4.jpg";
+import sideBarImage1 from "images/pexels-fotografiagmazg-9977413.jpg";
+import sideBarImage2 from "images/pexels-lebele-34800963.jpg";
+import sideBarImage3 from "images/pexels-santiagob-17024890.jpg";
 
 function FixedPlugin({
   hasImage,
@@ -139,18 +138,6 @@ function FixedPlugin({
               }}
             >
               <img alt="..." src={sideBarImage3}></img>
-            </a>
-          </li>
-          <li className={image === sideBarImage4 ? "active" : ""}>
-            <a
-              className="img-holder switch-trigger d-block"
-              href="#pablo"
-              onClick={(e) => {
-                e.preventDefault();
-                setImage(sideBarImage4);
-              }}
-            >
-              <img alt="..." src={sideBarImage4}></img>
             </a>
           </li>
           <li className="button-container">

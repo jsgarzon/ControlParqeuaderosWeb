@@ -1,53 +1,159 @@
-/*!
-
-=========================================================
-* Light Bootstrap Dashboard React - v2.0.1
-=========================================================
-
-* Product Page: https://www.creative-tim.com/product/light-bootstrap-dashboard-react
-* Copyright 2022 Creative Tim (https://www.creative-tim.com)
-* Licensed under MIT (https://github.com/creativetimofficial/light-bootstrap-dashboard-react/blob/master/LICENSE.md)
-
-* Coded by Creative Tim
-
-=========================================================
-
-* The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-*/
-import React, { Component } from "react";
-import { useLocation, Route, Switch } from "react-router-dom";
+/**
+ * Layout principal del panel de administración.
+ * Menú lateral desde GET /api/Menu/sidebar; rutas React en adminRouteRegistry.js (p. ej. /admin/propiedades, /admin/permisos).
+ */
+import React from "react";
+import { useLocation, Route, Switch, Redirect } from "react-router-dom";
 
 import AdminNavbar from "components/Navbars/AdminNavbar";
 import Footer from "components/Footer/Footer";
 import Sidebar from "components/Sidebar/Sidebar";
+import { Card, Container, Spinner } from "react-bootstrap";
 import FixedPlugin from "components/FixedPlugin/FixedPlugin.js";
+import { TableColorProvider } from "context/TableColorContext";
+import {
+  isAdministrador,
+  isAdministradorPerfil1,
+  esResidente,
+} from "config/auth";
 
-import routes from "routes.js";
+import { adminRegisteredRoutes } from "adminRouteRegistry.js";
+import * as MenuService from "services/MenuService";
+import sidebarImage from "images/pexels-fotografiagmazg-9977413.jpg";
 
-import sidebarImage from "assets/img/sidebar-3.jpg";
+const RUTA_SIN_ACCESO = "/admin/sin-acceso";
 
 function Admin() {
   const [image, setImage] = React.useState(sidebarImage);
   const [color, setColor] = React.useState("black");
   const [hasImage, setHasImage] = React.useState(true);
+  const [sidebarMenu, setSidebarMenu] = React.useState([]);
+  const [menuLoading, setMenuLoading] = React.useState(true);
+  const [menuLoadError, setMenuLoadError] = React.useState(null);
   const location = useLocation();
   const mainPanel = React.useRef(null);
-  const getRoutes = (routes) => {
-    return routes.map((prop, key) => {
-      if (prop.layout === "/admin") {
-        return (
-          <Route
-            path={prop.layout + prop.path}
-            render={(props) => <prop.component {...props} />}
-            key={key}
-          />
-        );
-      } else {
-        return null;
-      }
-    });
-  };
+
+  React.useEffect(() => {
+    let cancelled = false;
+    MenuService.getSidebar()
+      .then((data) => {
+        if (!cancelled) {
+          setSidebarMenu(MenuService.normalizeSidebarTree(data));
+          setMenuLoadError(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setMenuLoadError(err.message || "No se pudo cargar el menú");
+          setSidebarMenu([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setMenuLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const getRoutes = () =>
+    adminRegisteredRoutes.map((def, key) => (
+      <Route
+        key={`${def.path}-${key}`}
+        path={def.path}
+        render={
+          def.render
+            ? def.render
+            : (props) => {
+                const Cmp = def.component;
+                return <Cmp {...props} />;
+              }
+        }
+      />
+    ));
+
+  const isFormFullWidthPage = React.useMemo(() => {
+    const path = location.pathname || "";
+    return (
+      path.includes("/admin/propiedades/ciudad/form") ||
+      path.includes("/admin/propiedades/barrio/form") ||
+      path.includes("/admin/propiedades/conjunto/form") ||
+      path.includes("/admin/propiedades/apartamento/form") ||
+      path.includes("/admin/propiedades/apartamentos/carga-masiva") ||
+      path.includes("/admin/conjuntos/ciudad/form") ||
+      path.includes("/admin/conjuntos/barrio/form") ||
+      path.includes("/admin/conjuntos/conjunto/form") ||
+      path.includes("/admin/conjuntos/apartamento/form") ||
+      path.includes("/admin/parqueaderos/ubicacion/form") ||
+      path.includes("/admin/parqueaderos/tipo-cobro/form") ||
+      path.includes("/admin/parqueaderos/parqueadero/form") ||
+      path.includes("/admin/parqueaderos/carga-masiva") ||
+      path.includes("/usuarios/nuevo") ||
+      path.includes("/admin/residentes/form") ||
+      path.includes("/admin/permisos/perfil/") ||
+      path.startsWith("/admin/gestion-financiera")
+    );
+  }, [location.pathname]);
+
+  /** Altura mínima en tarjetas de pantallas tipo formulario (ver SCSS `.content-form-min-height`). */
+  const isFormMinHeightPage = React.useMemo(() => {
+    const path = location.pathname || "";
+    const patterns = [
+      "/form",
+      "/usuarios/nuevo",
+      "/permisos/nuevo-menu",
+      "/permisos/perfil/",
+      "/gestion-financiera",
+      "/configurar-reporte",
+      "/admin/user",
+    ];
+    return patterns.some((p) => path.includes(p));
+  }, [location.pathname]);
+
+  const isAdminOnlyPath = React.useMemo(() => {
+    const path = location.pathname || "";
+    return (
+      path.startsWith("/admin/configurar-reporte") ||
+      path.startsWith("/admin/usuarios") ||
+      path.startsWith("/admin/residentes") ||
+      path.startsWith("/admin/propiedades") ||
+      path.startsWith("/admin/conjuntos") ||
+      path.startsWith("/admin/parqueaderos") ||
+      path.startsWith("/admin/permisos") ||
+      path.startsWith("/admin/perfiles-menu")
+      /* Rutas bajo /parqueaderos (ej. /parqueaderos/sorteo) las controla el menú por perfil; no bloquear a residentes aquí */
+    );
+  }, [location.pathname]);
+
+  const esSuperGlobal = isAdministradorPerfil1();
+
+  const pathNorm = React.useMemo(
+    () =>
+      (location.pathname || "").split("?")[0].replace(/\/$/, "") || "/admin",
+    [location.pathname]
+  );
+
+  const residenteTieneBypassEnPath = React.useMemo(
+    () =>
+      esResidente() &&
+      (pathNorm === "/admin/residentes/form" ||
+        pathNorm.startsWith("/admin/residentes/form/")),
+    [pathNorm]
+  );
+
+  const mustRedirectNoAdmin =
+    !isAdministrador() && isAdminOnlyPath && !residenteTieneBypassEnPath;
+
+  const rutasPermitidas = React.useMemo(() => {
+    const base = MenuService.collectRutasPermitidasDesdeMenu(sidebarMenu);
+    if (!esSuperGlobal && esResidente()) {
+      const m = new Set(base);
+      m.add("/admin/residentes/form");
+      return Array.from(m);
+    }
+    return base;
+  }, [sidebarMenu, esSuperGlobal]);
+
   React.useEffect(() => {
     document.documentElement.scrollTop = 0;
     document.scrollingElement.scrollTop = 0;
@@ -57,18 +163,123 @@ function Admin() {
       document.documentElement.className.indexOf("nav-open") !== -1
     ) {
       document.documentElement.classList.toggle("nav-open");
-      var element = document.getElementById("bodyClick");
-      element.parentNode.removeChild(element);
+      const element = document.getElementById("bodyClick");
+      element?.parentNode?.removeChild(element);
     }
   }, [location]);
+
+  const renderContenidoPrincipal = () => {
+    if (mustRedirectNoAdmin) {
+      return (
+        <Redirect
+          to={{
+            pathname: RUTA_SIN_ACCESO,
+            state: {
+              from: location.pathname,
+              razon: "soloAdministradores",
+            },
+          }}
+        />
+      );
+    }
+
+    if (!esSuperGlobal && menuLoading && !esResidente()) {
+      return (
+        <Container fluid className="d-flex justify-content-center align-items-center py-5">
+          <div className="text-center text-muted">
+            <Spinner animation="border" variant="primary" className="mb-2" />
+            <div>Validando permisos de menú…</div>
+          </div>
+        </Container>
+      );
+    }
+
+    if (!esSuperGlobal && !menuLoading && menuLoadError && !esResidente()) {
+      return (
+        <Container fluid className="py-4">
+          <Card body className="text-warning">{menuLoadError}</Card>
+        </Container>
+      );
+    }
+
+    if (
+      !esSuperGlobal &&
+      !menuLoading &&
+      !menuLoadError &&
+      rutasPermitidas.length === 0 &&
+      !esResidente()
+    ) {
+      if (pathNorm !== RUTA_SIN_ACCESO) {
+        return (
+          <Redirect
+            to={{
+              pathname: RUTA_SIN_ACCESO,
+              state: { razon: "sinMenu" },
+            }}
+          />
+        );
+      }
+    }
+
+    if (
+      !esSuperGlobal &&
+      rutasPermitidas.length > 0 &&
+      pathNorm !== "/admin" &&
+      pathNorm !== RUTA_SIN_ACCESO
+    ) {
+      if (!MenuService.isRutaPermitida(pathNorm, rutasPermitidas)) {
+        return (
+          <Redirect
+            to={{
+              pathname: RUTA_SIN_ACCESO,
+              state: {
+                from: pathNorm,
+                razon: "menu",
+                homeAlternativo: MenuService.defaultAdminHomePath(
+                  rutasPermitidas,
+                  esSuperGlobal,
+                  esResidente()
+                ),
+              },
+            }}
+          />
+        );
+      }
+    }
+
+    const homeAdmin = MenuService.defaultAdminHomePath(
+      rutasPermitidas,
+      esSuperGlobal,
+      esResidente()
+    );
+
+    return (
+      <Switch>
+        <Route exact path="/admin" render={() => <Redirect to={homeAdmin} />} />
+        <Route exact path="/parqueaderos" render={() => <Redirect to={homeAdmin} />} />
+        {getRoutes()}
+      </Switch>
+    );
+  };
+
   return (
-    <>
+    <TableColorProvider>
       <div className="wrapper">
-        <Sidebar color={color} image={hasImage ? image : ""} routes={routes} />
+        <Sidebar
+          color={color}
+          image={hasImage ? image : ""}
+          menuItems={sidebarMenu}
+          menuLoading={menuLoading}
+          menuError={menuLoadError}
+        />
         <div className="main-panel" ref={mainPanel}>
-          <AdminNavbar />
-          <div className="content">
-            <Switch>{getRoutes(routes)}</Switch>
+          <AdminNavbar sidebarMenu={sidebarMenu} />
+          <div
+            className={`content${isFormFullWidthPage ? " content-form-full-width" : ""}${
+              isFormMinHeightPage ? " content-form-min-height" : ""
+            }`}
+          >
+            {renderContenidoPrincipal()}
           </div>
           <Footer />
         </div>
@@ -77,11 +288,11 @@ function Admin() {
         hasImage={hasImage}
         setHasImage={() => setHasImage(!hasImage)}
         color={color}
-        setColor={(color) => setColor(color)}
+        setColor={(c) => setColor(c)}
         image={image}
-        setImage={(image) => setImage(image)}
+        setImage={(img) => setImage(img)}
       />
-    </>
+    </TableColorProvider>
   );
 }
 
