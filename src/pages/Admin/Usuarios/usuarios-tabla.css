@@ -1,0 +1,44 @@
+/* Tabla Usuarios: amarillo muy leve #D4BB7D */
+.usuarios-tabla {
+  border-collapse: collapse;
+}
+.usuarios-tabla thead th {
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: 1px solid #e2d4b8;
+}
+.usuarios-tabla tbody td {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-bottom: 1px solid #ebe3d0 !important;
+}
+.usuarios-tabla tbody tr:hover {
+  background-color: #f5f0e0 !important;
+}
+.usuarios-tabla .btn-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 12px;
+}
+/* Iconos editar/eliminar uno al lado del otro */
+.usuarios-tabla-acciones {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: nowrap;
+}
+.usuarios-tabla-acciones .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.4rem;
+}
+.usuarios-tabla-acciones .btn svg {
+  width: 1em;
+  height: 1em;
+}
+.usuarios-btn-editar {
+  background-color: transparent !important;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}

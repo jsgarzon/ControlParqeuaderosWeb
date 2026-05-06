@@ -1,6 +1,8 @@
+/**
+ * Panel principal tras el login: tarjetas de resumen y gráficos (Chartist).
+ */
 import React from "react";
 import ChartistGraph from "react-chartist";
-// react-bootstrap components
 import {
   Badge,
   Button,
@@ -20,6 +22,12 @@ function Dashboard() {
   return (
     <>
       <Container fluid>
+        <Row className="mb-4">
+          <Col>
+            <h2 className="mb-1 font-weight-bold">UrbanControl</h2>
+            <p className="text-muted mb-0 small">Panel principal</p>
+          </Col>
+        </Row>
         <Row>
           <Col lg="3" sm="6">
             <Card className="card-stats">

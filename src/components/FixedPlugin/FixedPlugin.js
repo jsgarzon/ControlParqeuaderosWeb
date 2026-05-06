@@ -16,9 +16,9 @@
 
 */
 /*eslint-disable*/
-import React, { Component } from "react";
+import React from "react";
 
-import { Dropdown, Badge, Button, Form } from "react-bootstrap";
+import { Dropdown, Badge, Form } from "react-bootstrap";
 
 import sideBarImage1 from "images/pexels-fotografiagmazg-9977413.jpg";
 import sideBarImage2 from "images/pexels-lebele-34800963.jpg";
@@ -59,7 +59,7 @@ function FixedPlugin({
         </Dropdown.Toggle>
         <Dropdown.Menu>
           <li className="adjustments-line d-flex align-items-center justify-content-between">
-            <p>Background Image</p>
+            <p>Fondo Menu</p>
             <Form.Check
               type="switch"
               id="custom-switch-1-image"
@@ -68,7 +68,7 @@ function FixedPlugin({
             />
           </li>
           <li className="adjustments-line mt-3">
-            <p>Filters</p>
+            <p>Filtros</p>
             <div className="pull-right">
               <Badge
                 variant="secondary"
@@ -103,7 +103,6 @@ function FixedPlugin({
             </div>
             <div className="clearfix"></div>
           </li>
-          <li className="header-title">Sidebar Images</li>
           <li className={image === sideBarImage1 ? "active" : ""}>
             <a
               className="img-holder switch-trigger d-block"
@@ -139,70 +138,6 @@ function FixedPlugin({
             >
               <img alt="..." src={sideBarImage3}></img>
             </a>
-          </li>
-          <li className="button-container">
-            <div>
-              <Button
-                block
-                className="btn-fill"
-                href="http://www.creative-tim.com/product/light-bootstrap-dashboard-react"
-                rel="noopener noreferrer"
-                target="_blank"
-                variant="info"
-              >
-                Download, it's free!
-              </Button>
-            </div>
-          </li>
-          <li className="button-container">
-            <div>
-              <Button
-                block
-                className="btn-fill"
-                href="http://www.creative-tim.com/product/light-bootstrap-dashboard-react"
-                rel="noopener noreferrer"
-                target="_blank"
-                variant="default"
-              >
-                Checkout docs.
-              </Button>
-            </div>
-          </li>
-          <li className="header-title pro-title text-center">
-            Want more components?
-          </li>
-          <li className="button-container">
-            <div>
-              <Button
-                block
-                className="btn-fill"
-                href="http://www.creative-tim.com/product/light-bootstrap-dashboard-pro-react"
-                rel="noopener noreferrer"
-                target="_blank"
-                variant="primary"
-              >
-                Get The PRO Version!
-              </Button>
-            </div>
-          </li>
-          <li className="header-title" id="sharrreTitle">
-            Thank you for sharing!
-          </li>
-          <li className="button-container mb-4">
-            <Button
-              className="btn-social btn-outline btn-round sharrre"
-              id="twitter"
-              variant="twitter"
-            >
-              <i className="fab fa-twitter"></i>· 256
-            </Button>
-            <Button
-              className="btn-social btn-outline btn-round sharrre"
-              id="facebook"
-              variant="facebook"
-            >
-              <i className="fab fa-facebook-square"></i>· 426
-            </Button>
           </li>
         </Dropdown.Menu>
       </Dropdown>

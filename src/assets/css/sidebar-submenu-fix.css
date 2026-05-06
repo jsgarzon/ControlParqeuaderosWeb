@@ -1,0 +1,59 @@
+/* Submenús: que el hover/active no se aplique a los ítems del submenú cuando solo está abierto el collapse */
+.sidebar .nav > li.collapse-parent .nav-link {
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.sidebar .nav > li.collapse-parent ul li .nav-link {
+  background: transparent !important;
+  opacity: 0.86;
+}
+.sidebar .nav > li.collapse-parent ul li .nav-link:hover {
+  background: rgba(255, 255, 255, 0.13) !important;
+  opacity: 1;
+}
+.sidebar .nav > li.collapse-parent ul li.active .nav-link {
+  background: rgba(255, 255, 255, 0.23) !important;
+  opacity: 1;
+}
+.sidebar .nav > li:hover > .nav-link {
+  background: rgba(255, 255, 255, 0.13);
+  opacity: 1;
+}
+.sidebar .nav > li.collapse-parent.open > .nav-link {
+  background: rgba(255, 255, 255, 0.23);
+  opacity: 1;
+}
+
+/* Páginas de formulario (nuevo/editar): ancho completo, sin espacio sobrante al final */
+.content-form-full-width {
+  padding: 30px 30px 30px 15px;
+  max-width: none;
+}
+.content-form-full-width .container-fluid {
+  max-width: 100%;
+  padding-left: 15px;
+  padding-right: 15px;
+}
+
+/*
+ * Scroll del contenido principal (navbar + contenido + footer dentro de .main-panel).
+ * Sin tope de altura en el panel flex, .content crece con el formulario y no aparece scroll
+ * (p. ej. /admin/permisos con listados largos).
+ */
+.wrapper {
+  max-height: 100vh;
+  overflow: hidden;
+}
+
+.main-panel {
+  height: 100vh;
+  max-height: 100vh;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.main-panel > .content {
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}

@@ -130,3 +130,28 @@
         color: $social-facebook;
     }
 }
+
+// Cancelar: borde + texto danger del tema, fondo blanco; margen ante Guardar/Aceptar (BS4 sin utilidades gap/me-*).
+.admin-btn-cancelar.btn-outline-danger {
+    margin-right: 1.25rem !important;
+    background-color: $white-color !important;
+    border-color: $danger-color !important;
+    border-width: $border-thick;
+    color: $danger-color !important;
+    opacity: 1 !important;
+
+    &:hover,
+    &:focus,
+    &:active {
+        background-color: rgba($danger-color, 0.07) !important;
+        border-color: $danger-states-color !important;
+        color: $danger-states-color !important;
+        opacity: 1 !important;
+    }
+
+    &[disabled],
+    &:disabled {
+        opacity: 0.45 !important;
+        background-color: $white-color !important;
+    }
+}

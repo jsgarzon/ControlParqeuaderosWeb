@@ -1,28 +1,129 @@
-/*!
-
-=========================================================
-* Light Bootstrap Dashboard React - v2.0.1
-=========================================================
-
-* Product Page: https://www.creative-tim.com/product/light-bootstrap-dashboard-react
-* Copyright 2022 Creative Tim (https://www.creative-tim.com)
-* Licensed under MIT (https://github.com/creativetimofficial/light-bootstrap-dashboard-react/blob/master/LICENSE.md)
-
-* Coded by Creative Tim
-
-=========================================================
-
-* The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-*/
-import React, { Component } from "react";
+/**
+ * Barra superior del panel de administración.
+ * Incluye título de la vista actual, menús y botón de cerrar sesión (limpia token y redirige a login).
+ */
+import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Navbar, Container, Nav, Dropdown, Button } from "react-bootstrap";
+import { Navbar, Container, Nav, Dropdown, Button, Form } from "react-bootstrap";
 
-import routes from "routes.js";
+import {
+  clearSession,
+  esSuperadminMarcadoEnCuenta,
+  getConjuntoAlcance,
+  getSuperadminAlcanceConjunto,
+  setSuperadminAlcanceConjunto,
+  getUsuario,
+} from "config/auth";
+import * as ConjuntosService from "services/ConjuntosService";
+import * as UsuarioConjuntosService from "services/UsuarioConjuntosService";
+import { useTableColor } from "context/TableColorContext";
 
-function Header() {
+const COLORES_TABLA = [
+  { hex: "#D4BB7D", nombre: "Amarillo" },
+  { hex: "#004085", nombre: "Azul" },
+  { hex: "#28a745", nombre: "Verde" },
+  { hex: "#6f42c1", nombre: "Morado" },
+  { hex: "#dc3545", nombre: "Rojo" },
+  { hex: "#fd7e14", nombre: "Naranja" },
+];
+
+function findBrandTitle(pathname, menuNodes) {
+  if (!Array.isArray(menuNodes) || !menuNodes.length) return null;
+  let best = null;
+  let bestLen = -1;
+  const consider = (ruta, nombre) => {
+    if (!ruta || !nombre) return;
+    if (pathname === ruta || pathname.startsWith(`${ruta}/`)) {
+      if (ruta.length > bestLen) {
+        bestLen = ruta.length;
+        best = nombre;
+      }
+    }
+  };
+  for (const n of menuNodes) {
+    if (n.hijos?.length) {
+      for (const h of n.hijos) consider(h.ruta, h.nombre);
+    } else {
+      consider(n.ruta, n.nombre);
+    }
+  }
+  return best;
+}
+
+function Header({ sidebarMenu }) {
   const location = useLocation();
+  const { tableColor, setTableColor } = useTableColor();
+  const [conjuntosNavbar, setConjuntosNavbar] = useState([]);
+  /** Solo cuenta con superadmin=true (o JWT); no legado perfil 1. */
+  const muestraSelectorAlcanceSuperadmin = esSuperadminMarcadoEnCuenta();
+  const alcanceSuper = getSuperadminAlcanceConjunto();
+  const valorSelectAlcance =
+    alcanceSuper?.idConjunto != null
+      ? String(alcanceSuper.idConjunto ?? alcanceSuper.IdConjunto)
+      : "";
+
+  useEffect(() => {
+    if (!muestraSelectorAlcanceSuperadmin) return;
+    let cancelled = false;
+    ConjuntosService.getAll()
+      .then((data) => {
+        if (!cancelled) setConjuntosNavbar(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (!cancelled) setConjuntosNavbar([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [muestraSelectorAlcanceSuperadmin]);
+
+  const onCambiarAlcanceSuper = async (e) => {
+    const v = e.target.value;
+    if (!v) {
+      setSuperadminAlcanceConjunto(null);
+    } else {
+      const c = conjuntosNavbar.find(
+        (x) => String(x.idConjunto ?? x.IdConjunto ?? x.id) === v
+      );
+      const nombre =
+        c?.nombreConjunto ?? c?.NombreConjunto ?? c?.nombre ?? c?.Nombre ?? `Conjunto ${v}`;
+      const u = getUsuario();
+      const idU = u?.idUsuario ?? u?.id;
+      let idPerfil;
+      let nombrePerfil = "Administrador";
+      if (idU) {
+        try {
+          const filas = await UsuarioConjuntosService.getByUsuario(idU);
+          const row = (Array.isArray(filas) ? filas : []).find(
+            (r) => String(r.idConjunto ?? r.IdConjunto) === String(v)
+          );
+          if (row) {
+            idPerfil = row.idPerfil ?? row.IdPerfil;
+            nombrePerfil =
+              row.nombrePerfil ??
+              row.NombrePerfil ??
+              nombrePerfil;
+          }
+        } catch (_) {
+          /* el API puede resolver perfil en servidor si falta */
+        }
+      }
+      setSuperadminAlcanceConjunto({
+        idConjunto: Number(v),
+        nombreConjunto: nombre,
+        ...(idPerfil != null && idPerfil !== ""
+          ? { idPerfil: Number(idPerfil), nombrePerfil }
+          : {}),
+      });
+    }
+    window.location.reload();
+  };
+
+  const handleCerrarSesion = (e) => {
+    e.preventDefault();
+    clearSession(true);
+  };
+
   const mobileSidebarToggle = (e) => {
     e.preventDefault();
     document.documentElement.classList.toggle("nav-open");
@@ -35,12 +136,18 @@ function Header() {
     document.body.appendChild(node);
   };
 
+  const conjuntoContexto = !muestraSelectorAlcanceSuperadmin ? getConjuntoAlcance() : null;
+  const nombreConjuntoSesion = conjuntoContexto?.nombreConjunto || conjuntoContexto?.NombreConjunto || "";
+  const nombrePerfilConjuntoSesion =
+    conjuntoContexto?.nombrePerfil || conjuntoContexto?.NombrePerfil || "";
+  const etiquetaSesionContexto = [nombreConjuntoSesion, nombrePerfilConjuntoSesion]
+    .filter(Boolean)
+    .join(" · ");
+
   const getBrandText = () => {
-    for (let i = 0; i < routes.length; i++) {
-      if (location.pathname.indexOf(routes[i].layout + routes[i].path) !== -1) {
-        return routes[i].name;
-      }
-    }
+    const pathname = location.pathname || "";
+    const fromMenu = findBrandTitle(pathname, sidebarMenu);
+    if (fromMenu) return fromMenu;
     return "Brand";
   };
   return (
@@ -57,9 +164,38 @@ function Header() {
           <Navbar.Brand
             href="#home"
             onClick={(e) => e.preventDefault()}
-            className="mr-2"
+            className="mr-2 d-flex align-items-center flex-wrap"
           >
-            {getBrandText()}
+            <span>{getBrandText()}</span>
+            {muestraSelectorAlcanceSuperadmin ? (
+              <Form.Group className="mb-0 ml-2 d-inline-flex align-items-center flex-wrap">
+                <Form.Label className="mb-0 small text-muted mr-2">Conjunto</Form.Label>
+                <Form.Control
+                  as="select"
+                  size="sm"
+                  className="d-inline-block w-auto"
+                  style={{ minWidth: "12rem" }}
+                  value={valorSelectAlcance}
+                  onChange={onCambiarAlcanceSuper}
+                  aria-label="Alcance de conjunto"
+                >
+                  <option value="">Global (sin filtro de conjunto)</option>
+                  {conjuntosNavbar.map((c) => {
+                    const cid = c.idConjunto ?? c.IdConjunto ?? c.id;
+                    const cn = c.nombreConjunto ?? c.NombreConjunto ?? c.nombre ?? "";
+                    return (
+                      <option key={String(cid)} value={String(cid)}>
+                        {cn}
+                      </option>
+                    );
+                  })}
+                </Form.Control>
+              </Form.Group>
+            ) : etiquetaSesionContexto ? (
+              <span className="text-muted font-weight-normal small ml-2">
+                · {etiquetaSesionContexto}
+              </span>
+            ) : null}
           </Navbar.Brand>
         </div>
         <Navbar.Toggle aria-controls="basic-navbar-nav" className="mr-2">
@@ -69,17 +205,50 @@ function Header() {
         </Navbar.Toggle>
         <Navbar.Collapse id="basic-navbar-nav">
           <Nav className="nav mr-auto" navbar>
-            <Nav.Item>
-              <Nav.Link
-                data-toggle="dropdown"
-                href="#pablo"
-                onClick={(e) => e.preventDefault()}
+            <Dropdown as={Nav.Item}>
+              <Dropdown.Toggle
+                as={Nav.Link}
+                id="dropdown-color-tabla"
                 className="m-0"
+                style={{ cursor: "pointer" }}
               >
                 <i className="nc-icon nc-palette"></i>
-                <span className="d-lg-none ml-1">Dashboard</span>
-              </Nav.Link>
-            </Nav.Item>
+                <span className="d-lg-none ml-1">Color tabla</span>
+              </Dropdown.Toggle>
+              <Dropdown.Menu alignRight className="p-3">
+                <div className="mb-2 small text-muted">Color de la tabla Usuarios</div>
+                <div className="d-flex flex-wrap mb-2" style={{ gap: "0.5rem" }}>
+                  {COLORES_TABLA.map(({ hex, nombre }) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      className="btn rounded-circle p-0 border shadow-sm"
+                      style={{
+                        width: 28,
+                        height: 28,
+                        backgroundColor: hex,
+                        borderColor: tableColor === hex ? "#333" : "#dee2e6",
+                        borderWidth: tableColor === hex ? 2 : 1,
+                      }}
+                      onClick={() => setTableColor(hex)}
+                      title={nombre}
+                      aria-label={nombre}
+                    />
+                  ))}
+                </div>
+                <div className="d-flex align-items-center" style={{ gap: "0.5rem" }}>
+                  <label className="small text-muted mb-0">Personalizado:</label>
+                  <input
+                    type="color"
+                    value={tableColor}
+                    onChange={(e) => setTableColor(e.target.value)}
+                    style={{ width: 32, height: 28, cursor: "pointer", border: "none", padding: 0 }}
+                    aria-label="Elegir color"
+                  />
+                  <span className="small text-muted">{tableColor}</span>
+                </div>
+              </Dropdown.Menu>
+            </Dropdown>
             <Dropdown as={Nav.Item}>
               <Dropdown.Toggle
                 as={Nav.Link}
@@ -195,10 +364,10 @@ function Header() {
             <Nav.Item>
               <Nav.Link
                 className="m-0"
-                href="#pablo"
-                onClick={(e) => e.preventDefault()}
+                href="#"
+                onClick={handleCerrarSesion}
               >
-                <span className="no-icon">Log out</span>
+                <span className="no-icon">Cerrar sesión</span>
               </Nav.Link>
             </Nav.Item>
           </Nav>

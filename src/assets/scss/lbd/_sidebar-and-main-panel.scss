@@ -266,24 +266,83 @@ body > .navbar-collapse{
     float: right;
     width: $sidebar-width;
     min-height: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 
     > .content{
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         padding: 30px 15px;
-        min-height: calc(100% - 123px);
+    }
+
+    > .content.content-form-min-height{
+        /* Patrón típico: Container > Row > Col > Card, o Container > Card (p. ej. nuevo menú) */
+        .container-fluid > .row > [class*="col"] > .card,
+        .container-fluid > .card{
+            min-height: 450px;
+        }
     }
 
     > .footer{
+        flex-shrink: 0;
         border-top: 1px solid #e7e7e7;
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+
+        .footer-menu{
+            height: 34px !important;
+        }
+
+        nav > ul a{
+            padding: 7px 0 !important;
+            margin: 4px 8px 4px 0 !important;
+        }
+
+        .copyright{
+            padding: 5px 12px !important;
+            margin: 4px 2px !important;
+            line-height: 17px !important;
+        }
     }
 
-    .navbar{
-        margin-bottom: 0;
+    /* Barra superior: un pelín más compacta (solo panel admin) */
+    > .navbar{
+        flex-shrink: 0;
+        margin-bottom: 0 !important;
+        padding-top: 0.4rem !important;
+        padding-bottom: 0.4rem !important;
+        /* Bootstrap 5 a veces fuerza altura mínima; evita stacking +1px de scroll */
+        min-height: 0 !important;
+    }
+
+    /* Marca compacta dentro de la navbar del panel sin tocar breakpoints */
+    > .navbar .navbar-brand{
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        margin-right: auto;
+    }
+
+    /* Iconos/nav links: mismo ajuste suave vertical */
+    > .navbar .navbar-nav .nav-link{
+        padding-top: 0.45rem !important;
+        padding-bottom: 0.45rem !important;
+    }
+
+    /* Container fluid dentro de navbar: menos “aire” lateral vertical heredado */
+    > .navbar .navbar-collapse{
+        flex-grow: 1;
+        align-items: center;
     }
 }
 
 .sidebar,
 .main-panel{
-    overflow: auto;
     max-height: 100%;
     height: 100%;
     -webkit-transition-property: top,bottom;
@@ -292,6 +351,10 @@ body > .navbar-collapse{
     transition-duration: .2s,.2s;
     -webkit-transition-timing-function: linear,linear;
     transition-timing-function: linear,linear;
+}
+
+.sidebar{
+    overflow: auto;
     -webkit-overflow-scrolling: touch;
 }
 

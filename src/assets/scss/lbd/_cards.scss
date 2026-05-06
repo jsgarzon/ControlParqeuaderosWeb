@@ -252,3 +252,40 @@
         background-color: transparent !important;
     }
 }
+
+.card.card-admin-tabs {
+    border-radius: $border-radius-base;
+
+    /* Pestañas y contenido a ancho útil sin huecos del tema (.card-header / .card-body) */
+    > .card-header {
+        padding: 0 !important;
+    }
+
+    > .card-body {
+        padding: 0 !important;
+    }
+
+    .nav.nav-tabs {
+        margin-bottom: 0 !important;
+    }
+
+    /* El tema da ~30px de margin-bottom a .card; dentro del panel tabs sobra y deja hueco inferior */
+    > .card-body .card {
+        margin-bottom: 0 !important;
+    }
+
+    /* Listado típico: <style /> + primera Card — una sola lámina sin doble borde */
+    > .card-body > style + .card,
+    > .card-body > .card:first-child {
+        border: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+
+    /* Tab Permisos embebido: Container > Row > Col > Card */
+    > .card-body > .container-fluid > .row > div[class*="col"] > .card {
+        border: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+}

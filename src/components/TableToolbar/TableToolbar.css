@@ -1,0 +1,70 @@
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+}
+
+.table-toolbar__search-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 320px;
+  width: 100%;
+  min-width: 200px;
+}
+
+.table-toolbar__search-icon {
+  position: absolute;
+  left: 0.75rem;
+  color: #6c757d;
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.table-toolbar__search-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #495057;
+  background-color: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.table-toolbar__search-input::placeholder {
+  color: #6c757d;
+}
+
+.table-toolbar__search-input:hover {
+  border-color: #adb5bd;
+}
+
+.table-toolbar__search-input:focus {
+  outline: 0;
+  /* Color de focus inyectado por TableToolbar.js según TableColorContext */
+}
+
+.table-toolbar__summary {
+  font-size: 0.875rem;
+  color: #6c757d;
+  margin-left: auto;
+  text-align: right;
+}
+
+@media (max-width: 576px) {
+  .table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .table-toolbar__search-wrap {
+    max-width: none;
+  }
+  .table-toolbar__summary {
+    margin-left: 0;
+    text-align: right;
+  }
+}
