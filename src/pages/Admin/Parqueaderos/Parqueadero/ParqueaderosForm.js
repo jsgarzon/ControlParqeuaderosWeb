@@ -74,12 +74,14 @@ function ParqueaderosForm() {
       const estado = (p.estado ?? p.Estado ?? "").toString().toLowerCase();
       const conjunto = (p.nombreConjunto ?? p.NombreConjunto ?? "").toString().toLowerCase();
       const ubicacion = (p.nombreUbicacion ?? p.NombreUbicacion ?? "").toString().toLowerCase();
+      const categoria = (p.nombreCategoria ?? p.NombreCategoria ?? "").toString().toLowerCase();
       return (
         id.includes(q) ||
         numero.includes(q) ||
         estado.includes(q) ||
         conjunto.includes(q) ||
-        ubicacion.includes(q)
+        ubicacion.includes(q) ||
+        categoria.includes(q)
       );
     });
   }, [parqueaderos, searchText]);
@@ -210,6 +212,7 @@ function ParqueaderosForm() {
                     <th style={theadStyle}>Estado</th>
                     <th style={theadStyle}>Conjunto</th>
                     <th style={theadStyle}>Ubicación</th>
+                    <th style={theadStyle}>Categoría</th>
                     <th style={{ ...theadStyle, width: "100px", textAlign: "right" }}>
                       Acciones
                     </th>
@@ -218,7 +221,7 @@ function ParqueaderosForm() {
                 <tbody>
                   {paginatedParqueaderos.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="text-center text-muted py-4">
+                      <td colSpan="7" className="text-center text-muted py-4">
                         {searchText.trim() ? "No hay resultados para la búsqueda" : "No hay parqueaderos"}
                       </td>
                     </tr>
@@ -229,6 +232,7 @@ function ParqueaderosForm() {
                       const estado = p.estado ?? p.Estado ?? "";
                       const conjunto = p.nombreConjunto ?? p.NombreConjunto ?? "";
                       const ubicacion = p.nombreUbicacion ?? p.NombreUbicacion ?? "";
+                      const categoria = p.nombreCategoria ?? p.NombreCategoria ?? "";
                       return (
                         <tr
                           key={id}
@@ -239,6 +243,7 @@ function ParqueaderosForm() {
                           <td>{cell(estado)}</td>
                           <td>{cell(conjunto)}</td>
                           <td>{cell(ubicacion)}</td>
+                          <td>{cell(categoria)}</td>
                           <td className="text-right">
                             <div className="usuarios-tabla-acciones">
                               <button

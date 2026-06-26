@@ -23,7 +23,7 @@ const MODAL_STYLE = {
   zIndex: 1060,
 };
 
-const DIALOG_STYLE = {
+const DIALOG_STYLE_BASE = {
   margin: 0,
   maxWidth: "360px",
   width: "100%",
@@ -38,6 +38,8 @@ function MessageModal({
   closeOnlyWithButton = false,
   /** Override del color del título (ej. "#28a745" para éxito). Si no se pasa, se usa el color del usuario. */
   titleColor,
+  /** Ancho máximo del diálogo (p. ej. "720px") para contenido amplio */
+  dialogMaxWidth,
 }) {
   const { tableColor } = useTableColor();
   const headerStyle = getModalHeaderStyle(tableColor);
@@ -66,6 +68,11 @@ function MessageModal({
 
   if (!isOpen) return null;
 
+  const dialogStyle =
+    dialogMaxWidth != null && String(dialogMaxWidth).trim() !== ""
+      ? { ...DIALOG_STYLE_BASE, maxWidth: String(dialogMaxWidth).trim() }
+      : DIALOG_STYLE_BASE;
+
   const modal = (
     <div
       className="modal fade show"
@@ -79,7 +86,7 @@ function MessageModal({
         className="modal-dialog"
         role="document"
         onClick={(e) => e.stopPropagation()}
-        style={DIALOG_STYLE}
+        style={dialogStyle}
       >
         <div className="modal-content">
           <div

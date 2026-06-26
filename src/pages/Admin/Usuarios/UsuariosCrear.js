@@ -31,6 +31,13 @@ import {
 } from "config/auth";
 import { ThemeFormCheck } from "components/ThemeFormCheck/ThemeFormCheck";
 import { filtrarPerfilesParaUsuarios } from "utils/perfilesUsuario";
+import {
+  MAX_NOMBRE_USUARIO,
+  sanitizeNombreUsuario,
+  validateNombreUsuario,
+} from "utils/nombreUsuario";
+import { validateEmail } from "utils/email";
+import { useUsuarioDuplicadoCheck } from "hooks/useUsuarioDuplicadoCheck";
 import * as UsuariosService from "services/UsuariosService";
 import * as PerfilesService from "services/PerfilesService";
 import * as ConjuntosService from "services/ConjuntosService";
@@ -66,6 +73,13 @@ function UsuariosCrear() {
   const [validationError, setValidationError] = useState(null);
   /** Evita POST duplicados si ConfirmModal o Guardar disparan el handler dos veces en el mismo tick. */
   const crearUsuarioEnCursoRef = useRef(false);
+
+  const {
+    fieldErrors,
+    validarNombreUsuarioBlur,
+    validarEmailBlur,
+    limpiarErrorCampo,
+  } = useUsuarioDuplicadoCheck();
 
   const [form, setForm] = useState({
     nombres: "",
@@ -129,9 +143,27 @@ function UsuariosCrear() {
     });
   };
 
-  const validarObligatorios = () => {
+  const handleNombreUsuarioChange = (e) => {
+    limpiarErrorCampo("nombreUsuario");
+    setForm((prev) => ({
+      ...prev,
+      nombreUsuario: sanitizeNombreUsuario(e.target.value),
+    }));
+  };
+
+  const handleEmailChange = (e) => {
+    limpiarErrorCampo("email");
+    handleChange("email")(e);
+  };
+
+  const bloquearEspacioEnUsuario = (e) => {
+    if (e.key === " " || e.key === "Spacebar") e.preventDefault();
+  };
+
+  const validarObligatorios = async () => {
     const faltantes = [];
-    if (!form.nombreUsuario.trim()) faltantes.push("Usuario");
+    const usuarioVal = validateNombreUsuario(form.nombreUsuario);
+    if (!usuarioVal.valid) faltantes.push("Usuario");
     if (!form.nombres.trim()) faltantes.push("Nombres");
     if (!form.password.trim()) faltantes.push("Contraseña");
     if (!esSuperAdminCuenta()) {
@@ -152,17 +184,36 @@ function UsuariosCrear() {
     }
     if (faltantes.length > 0) {
       setValidationError(
-        `Complete los campos obligatorios: ${faltantes.join(", ")}.`
+        usuarioVal.message && faltantes.length === 1 && faltantes[0] === "Usuario"
+          ? usuarioVal.message
+          : `Complete los campos obligatorios: ${faltantes.join(", ")}.`
       );
       return false;
     }
+    const emailVal = validateEmail(form.email);
+    if (!emailVal.valid) {
+      setValidationError(emailVal.message);
+      return false;
+    }
+
+    const usuarioCheck = await validarNombreUsuarioBlur(form.nombreUsuario);
+    const emailCheck = await validarEmailBlur(form.email);
+    if (!usuarioCheck.valid || !emailCheck.valid) {
+      setValidationError(
+        usuarioCheck.message ||
+          emailCheck.message ||
+          "Corrija los errores en usuario o correo antes de continuar."
+      );
+      return false;
+    }
+
     setValidationError(null);
     return true;
   };
 
-  const doCreate = () => {
+  const doCreate = async () => {
     if (saving) return;
-    if (!validarObligatorios()) return;
+    if (!(await validarObligatorios())) return;
 
     const idPerfilNum = form.idPerfil === "" ? 0 : Number(form.idPerfil);
     let listaAsignaciones = asignacionesConjunto;
@@ -189,10 +240,10 @@ function UsuariosCrear() {
     const payloadApi = {
       Nombres: form.nombres,
       Apellidos: form.apellidos,
-      NombreUsuario: form.nombreUsuario,
+      NombreUsuario: sanitizeNombreUsuario(form.nombreUsuario),
       Password: form.password,
       Rol: form.rol,
-      Email: form.email,
+      Email: validateEmail(form.email).value,
       Telefono: form.telefono,
       AcercaDeMi: form.acercaDeMi,
     };
@@ -228,9 +279,9 @@ function UsuariosCrear() {
       });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validarObligatorios()) return;
+    if (!(await validarObligatorios())) return;
     setShowConfirmModal(true);
   };
 
@@ -338,11 +389,19 @@ function UsuariosCrear() {
                         </label>
                         <Form.Control
                           value={form.nombreUsuario}
-                          onChange={handleChange("nombreUsuario")}
+                          onChange={handleNombreUsuarioChange}
+                          onBlur={() => validarNombreUsuarioBlur(form.nombreUsuario)}
+                          onKeyDown={bloquearEspacioEnUsuario}
                           placeholder="Usuario"
                           type="text"
+                          maxLength={MAX_NOMBRE_USUARIO}
+                          autoComplete="username"
+                          isInvalid={Boolean(fieldErrors.nombreUsuario)}
                           required
                         />
+                        <Form.Control.Feedback type="invalid">
+                          {fieldErrors.nombreUsuario}
+                        </Form.Control.Feedback>
                       </Form.Group>
                     </Col>
                     <Col className="pl-1" md="6">
@@ -350,10 +409,15 @@ function UsuariosCrear() {
                         <label>Correo</label>
                         <Form.Control
                           value={form.email}
-                          onChange={handleChange("email")}
+                          onChange={handleEmailChange}
+                          onBlur={() => validarEmailBlur(form.email)}
                           placeholder="Correo"
                           type="email"
+                          isInvalid={Boolean(fieldErrors.email)}
                         />
+                        <Form.Control.Feedback type="invalid">
+                          {fieldErrors.email}
+                        </Form.Control.Feedback>
                       </Form.Group>
                     </Col>
                   </Row>
@@ -412,24 +476,6 @@ function UsuariosCrear() {
                       </Form.Group>
                     </Col>
                   </Row>
-                  {esSuperadminMarcadoEnCuenta() && (
-                    <Row className="mb-2 justify-content-start">
-                      <Col md="12" className="text-left pr-1 pl-1">
-                        <ThemeFormCheck
-                          id="crear-usuario-superadmin"
-                          className="mb-1 pl-0"
-                          label="Súper administrador (acceso global)"
-                          checked={!!form.superadmin}
-                          onChange={(v) =>
-                            setForm((prev) => ({ ...prev, superadmin: v }))
-                          }
-                        />
-                        <Form.Text className="text-muted">
-                          Si no lo marca, indique al menos un conjunto y perfil en la tabla inferior.
-                        </Form.Text>
-                      </Col>
-                    </Row>
-                  )}
                   <Row>
                     <Col md="12">
                       <Form.Group>
@@ -444,12 +490,30 @@ function UsuariosCrear() {
                       </Form.Group>
                     </Col>
                   </Row>
-                  <Row>
-                    <Col md="12" className="d-flex justify-content-end gap-2">
-                      <AdminCancelButton onClick={() => history.push("/admin/usuarios")} />
-                      <AdminGuardarButton type="submit" disabled={saving}>
-                        {saving ? "Guardando..." : "Guardar"}
-                      </AdminGuardarButton>
+                  <Row className="align-items-center">
+                    <Col
+                      md="12"
+                      className="d-flex align-items-center justify-content-between w-100"
+                    >
+                      <div>
+                        {esSuperadminMarcadoEnCuenta() && (
+                          <ThemeFormCheck
+                            id="crear-usuario-superadmin"
+                            className="mb-0 pl-0"
+                            label="Súper administrador (acceso global)"
+                            checked={!!form.superadmin}
+                            onChange={(v) =>
+                              setForm((prev) => ({ ...prev, superadmin: v }))
+                            }
+                          />
+                        )}
+                      </div>
+                      <div className="d-flex justify-content-end gap-2 flex-shrink-0">
+                        <AdminCancelButton onClick={() => history.push("/admin/usuarios")} />
+                        <AdminGuardarButton type="submit" disabled={saving}>
+                          {saving ? "Guardando..." : "Guardar"}
+                        </AdminGuardarButton>
+                      </div>
                     </Col>
                   </Row>
                 </Form>

@@ -9,6 +9,7 @@ import { Card, Form, Container, Row, Col, Spinner } from "react-bootstrap";
 import * as ParqueaderosService from "services/ParqueaderosService";
 import * as ConjuntosService from "services/ConjuntosService";
 import * as UbicacionesParqueaderoService from "services/UbicacionesParqueaderoService";
+import * as CategoriasParqueaderoService from "services/CategoriasParqueaderoService";
 import {
   AdminCancelButton,
   AdminGuardarButton,
@@ -35,20 +36,28 @@ function NuevaParqueadero() {
   const [estado, setEstado] = useState("DISPONIBLE");
   const [idConjunto, setIdConjunto] = useState("");
   const [idUbicacion, setIdUbicacion] = useState("");
+  const [idCategoria, setIdCategoria] = useState("");
 
   const [conjuntos, setConjuntos] = useState([]);
   const [ubicaciones, setUbicaciones] = useState([]);
+  const [categorias, setCategorias] = useState([]);
   const editInitialConjuntoLoaded = useRef(false);
 
-  // Cargar solo conjuntos al montar
+  // Cargar conjuntos y categorías al montar
   useEffect(() => {
     let cancelled = false;
-    ConjuntosService.getAll()
-      .then((data) => {
-        if (!cancelled) setConjuntos(Array.isArray(data) ? data : []);
+    Promise.all([ConjuntosService.getAll(), CategoriasParqueaderoService.getAll()])
+      .then(([conjData, catData]) => {
+        if (!cancelled) {
+          setConjuntos(Array.isArray(conjData) ? conjData : []);
+          setCategorias(Array.isArray(catData) ? catData : []);
+        }
       })
       .catch(() => {
-        if (!cancelled) setConjuntos([]);
+        if (!cancelled) {
+          setConjuntos([]);
+          setCategorias([]);
+        }
       });
     return () => { cancelled = true; };
   }, []);
@@ -94,6 +103,13 @@ function NuevaParqueadero() {
           setEstado(data?.estado ?? data?.Estado ?? "DISPONIBLE");
           setIdConjunto(data?.idConjunto != null ? String(data.idConjunto) : "");
           setIdUbicacion(data?.idUbicacion != null ? String(data.idUbicacion) : "");
+          setIdCategoria(
+            data?.idCategoriaParqueadero != null
+              ? String(data.idCategoriaParqueadero)
+              : data?.IdCategoriaParqueadero != null
+                ? String(data.IdCategoriaParqueadero)
+                : ""
+          );
         }
       })
       .catch((err) => {
@@ -136,6 +152,8 @@ function NuevaParqueadero() {
       IdConjunto: toNum(idConjunto),
       idUbicacion: toNum(idUbicacion),
       IdUbicacion: toNum(idUbicacion),
+      idCategoriaParqueadero: toNum(idCategoria),
+      IdCategoriaParqueadero: toNum(idCategoria),
     };
 
     const promise = esEdicion
@@ -167,8 +185,10 @@ function NuevaParqueadero() {
 
   const idConv = (c) => c?.idConjunto ?? c?.id ?? c?.IdConjunto ?? "";
   const idUb = (u) => u?.idUbicacion ?? u?.id ?? u?.IdUbicacion ?? "";
+  const idCat = (c) => c?.idCategoriaParqueadero ?? c?.IdCategoriaParqueadero ?? "";
   const nomConv = (c) => c?.nombreConjunto ?? c?.NombreConjunto ?? c?.nombre ?? idConv(c) ?? "";
   const nomUb = (u) => u?.nombreUbicacion ?? u?.NombreUbicacion ?? u?.nombre ?? idUb(u) ?? "";
+  const nomCat = (c) => c?.nombreCategoria ?? c?.NombreCategoria ?? idCat(c) ?? "";
 
   return (
     <>
@@ -247,6 +267,25 @@ function NuevaParqueadero() {
                           {ubicaciones.map((u) => (
                             <option key={idUb(u)} value={idUb(u)}>
                               {nomUb(u)}
+                            </option>
+                          ))}
+                        </Form.Control>
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                  <Row>
+                    <Col md="6">
+                      <Form.Group>
+                        <label>Categoría</label>
+                        <Form.Control
+                          as="select"
+                          value={idCategoria}
+                          onChange={(e) => setIdCategoria(e.target.value)}
+                        >
+                          <option value="">— Sin categoría —</option>
+                          {categorias.map((c) => (
+                            <option key={idCat(c)} value={idCat(c)}>
+                              {nomCat(c)}
                             </option>
                           ))}
                         </Form.Control>

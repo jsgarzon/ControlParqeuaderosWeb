@@ -3,7 +3,7 @@
  * Incluye título de la vista actual, menús y botón de cerrar sesión (limpia token y redirige a login).
  */
 import React, { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useHistory } from "react-router-dom";
 import { Navbar, Container, Nav, Dropdown, Button, Form } from "react-bootstrap";
 
 import {
@@ -13,6 +13,7 @@ import {
   getSuperadminAlcanceConjunto,
   setSuperadminAlcanceConjunto,
   getUsuario,
+  esResidente,
 } from "config/auth";
 import * as ConjuntosService from "services/ConjuntosService";
 import * as UsuarioConjuntosService from "services/UsuarioConjuntosService";
@@ -50,8 +51,49 @@ function findBrandTitle(pathname, menuNodes) {
   return best;
 }
 
+function getDatosUsuarioNavbar() {
+  const u = getUsuario();
+  const conj = getConjuntoAlcance();
+  const esRes = esResidente();
+  const nombreCompleto = [u?.nombres ?? u?.Nombres, u?.apellidos ?? u?.Apellidos]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  const displayName =
+    nombreCompleto ||
+    u?.nombre ||
+    u?.Nombre ||
+    u?.nombreUsuario ||
+    u?.NombreUsuario ||
+    "Usuario";
+  const login =
+    u?.email ??
+    u?.Email ??
+    u?.nombreUsuario ??
+    u?.NombreUsuario ??
+    "";
+  const perfil =
+    conj?.nombrePerfil ??
+    conj?.NombrePerfil ??
+    u?.nombrePerfil ??
+    u?.NombrePerfil ??
+    "";
+  const conjunto =
+    conj?.nombreConjunto ?? conj?.NombreConjunto ?? "";
+  const contexto = [conjunto, perfil].filter(Boolean).join(" · ");
+  return {
+    displayName,
+    login,
+    contexto,
+    esRes,
+    rutaPerfil: esRes ? "/admin/residentes/form" : "/admin/user",
+    etiquetaPerfil: esRes ? "Mis datos" : "Mi perfil",
+  };
+}
+
 function Header({ sidebarMenu }) {
   const location = useLocation();
+  const history = useHistory();
   const { tableColor, setTableColor } = useTableColor();
   const [conjuntosNavbar, setConjuntosNavbar] = useState([]);
   /** Solo cuenta con superadmin=true (o JWT); no legado perfil 1. */
@@ -150,7 +192,26 @@ function Header({ sidebarMenu }) {
     if (fromMenu) return fromMenu;
     return "Brand";
   };
+
+  const datosUsuario = getDatosUsuarioNavbar();
+
+  const irPerfil = (e) => {
+    e.preventDefault();
+    history.push(datosUsuario.rutaPerfil);
+  };
+
   return (
+    <>
+      <style>{`
+        .navbar-usuario-dropdown .dropdown-menu {
+          right: 0 !important;
+          left: auto !important;
+        }
+        .navbar-usuario-dropdown .dropdown-item .nc-icon.nc-circle-09 {
+          position: relative;
+          top: -3px;
+        }
+      `}</style>
     <Navbar bg="light" expand="lg">
       <Container fluid>
         <div className="d-flex justify-content-center align-items-center ml-2 ml-lg-0">
@@ -306,74 +367,50 @@ function Header({ sidebarMenu }) {
             </Nav.Item>
           </Nav>
           <Nav className="ml-auto" navbar>
-            <Nav.Item>
-              <Nav.Link
-                className="m-0"
-                href="#pablo"
-                onClick={(e) => e.preventDefault()}
-              >
-                <span className="no-icon">Account</span>
-              </Nav.Link>
-            </Nav.Item>
-            <Dropdown as={Nav.Item}>
+            <Dropdown as={Nav.Item} align="end" className="navbar-usuario-dropdown">
               <Dropdown.Toggle
-                aria-expanded={false}
-                aria-haspopup={true}
                 as={Nav.Link}
-                data-toggle="dropdown"
-                id="navbarDropdownMenuLink"
-                variant="default"
-                className="m-0"
+                id="navbar-usuario-menu"
+                className="m-0 d-flex align-items-center"
+                title="Menú de cuenta"
+                aria-label="Menú de cuenta y acciones"
               >
-                <span className="no-icon">Dropdown</span>
+                <i className="fas fa-ellipsis-v" aria-hidden />
+                <span className="d-lg-none ml-1">Cuenta</span>
               </Dropdown.Toggle>
-              <Dropdown.Menu aria-labelledby="navbarDropdownMenuLink">
-                <Dropdown.Item
-                  href="#pablo"
-                  onClick={(e) => e.preventDefault()}
-                >
-                  Action
+              <Dropdown.Menu align="end" className="py-0" style={{ minWidth: "17rem" }}>
+                <div className="px-3 py-3 d-flex align-items-start border-bottom">
+                  <i
+                    className="nc-icon nc-circle-09 text-muted mr-2 mt-1"
+                    style={{ fontSize: "1.35rem" }}
+                    aria-hidden
+                  />
+                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                    <div className="font-weight-bold">{datosUsuario.displayName}</div>
+                    {datosUsuario.login ? (
+                      <div className="small text-muted">{datosUsuario.login}</div>
+                    ) : null}
+                    {datosUsuario.contexto ? (
+                      <div className="small text-muted">{datosUsuario.contexto}</div>
+                    ) : null}
+                  </div>
+                </div>
+                <Dropdown.Item href="#" onClick={irPerfil} className="d-flex align-items-center">
+                  <i className="nc-icon nc-circle-09 mr-2" aria-hidden />
+                  {datosUsuario.etiquetaPerfil}
                 </Dropdown.Item>
-                <Dropdown.Item
-                  href="#pablo"
-                  onClick={(e) => e.preventDefault()}
-                >
-                  Another action
-                </Dropdown.Item>
-                <Dropdown.Item
-                  href="#pablo"
-                  onClick={(e) => e.preventDefault()}
-                >
-                  Something
-                </Dropdown.Item>
-                <Dropdown.Item
-                  href="#pablo"
-                  onClick={(e) => e.preventDefault()}
-                >
-                  Something else here
-                </Dropdown.Item>
-                <div className="divider"></div>
-                <Dropdown.Item
-                  href="#pablo"
-                  onClick={(e) => e.preventDefault()}
-                >
-                  Separated link
+                <Dropdown.Divider className="my-0" />
+                <Dropdown.Item href="#" onClick={handleCerrarSesion}>
+                  <i className="fas fa-sign-out-alt mr-2" aria-hidden />
+                  Cerrar sesión
                 </Dropdown.Item>
               </Dropdown.Menu>
             </Dropdown>
-            <Nav.Item>
-              <Nav.Link
-                className="m-0"
-                href="#"
-                onClick={handleCerrarSesion}
-              >
-                <span className="no-icon">Cerrar sesión</span>
-              </Nav.Link>
-            </Nav.Item>
           </Nav>
         </Navbar.Collapse>
       </Container>
     </Navbar>
+    </>
   );
 }
 

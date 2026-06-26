@@ -14,6 +14,26 @@
   border-top: none !important;
   border-bottom: 1px solid #ebe3d0 !important;
 }
+/* Mismo formato en todas las tablas dinámicas del admin */
+.usuarios-tabla.usuarios-tabla-dinamica thead th {
+  text-align: left !important;
+  vertical-align: middle;
+}
+.usuarios-tabla.usuarios-tabla-dinamica tbody td {
+  text-align: left !important;
+  vertical-align: middle;
+  font-size: 13px;
+}
+.usuarios-tabla.usuarios-tabla-dinamica tbody td.text-right,
+.usuarios-tabla.usuarios-tabla-dinamica tbody td.td-acciones {
+  text-align: right !important;
+}
+.usuarios-tabla.usuarios-tabla-dinamica thead th.th-acciones {
+  text-align: right !important;
+}
+.usuarios-tabla.usuarios-tabla-dinamica tbody td.text-center.text-muted {
+  text-align: center !important;
+}
 .usuarios-tabla tbody tr:hover {
   background-color: #f5f0e0 !important;
 }
@@ -41,4 +61,38 @@
 .usuarios-btn-editar {
   background-color: transparent !important;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.usuarios-btn-whatsapp:not(:disabled):hover {
+  background-color: #25d366 !important;
+  border-color: #25d366 !important;
+  color: #fff !important;
+}
+.usuarios-btn-whatsapp:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.usuarios-btn-correo:not(:disabled):hover {
+  background-color: #0d6efd !important;
+  border-color: #0d6efd !important;
+  color: #fff !important;
+}
+.usuarios-btn-correo:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Carga masiva: par de botones plantilla + archivo */
+.carga-masiva-botones-par {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.carga-masiva-botones-par > .btn {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.carga-masiva-botones-par > .btn:first-of-type {
+  margin-right: 1.25rem;
 }

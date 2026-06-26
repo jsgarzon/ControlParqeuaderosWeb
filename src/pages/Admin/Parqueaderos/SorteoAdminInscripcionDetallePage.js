@@ -14,6 +14,7 @@ import {
 import ConfirmModal from "components/ConfirmModal/ConfirmModal";
 import { requestBlob } from "config/apiClient";
 import * as SorteoAdminService from "services/SorteoAdminService";
+import { formatApiDateTime } from "utils/formatApiDateTime";
 
 /** Alineados con sorteo_estado_inscripcion.codigo en BD */
 const OPCIONES_ESTADO = [
@@ -217,8 +218,8 @@ function SorteoAdminInscripcionDetallePage() {
   return (
     <Container fluid className="py-3">
       <div className="mb-3">
-        <Link to="/admin/parqueaderos" state={{ openTab: "sorteo-admin" }}>
-          ← Volver a Parqueaderos (Sorteo admin)
+        <Link to="/admin/parqueaderos/sorteo-admin">
+          ← Volver a Sorteo admin
         </Link>
       </div>
 
@@ -269,7 +270,7 @@ function SorteoAdminInscripcionDetallePage() {
               </Col>
               <Col md={6}>
                 <div className="text-muted small">Registrada</div>
-                <div>{dto.creadoEn ? new Date(dto.creadoEn).toLocaleString() : "—"}</div>
+                <div>{dto.creadoEn ? formatApiDateTime(dto.creadoEn) : "—"}</div>
               </Col>
               <Col md={12}>
                 <div className="text-muted small">Observaciones guardadas (vista previa)</div>
@@ -349,6 +350,9 @@ function SorteoAdminInscripcionDetallePage() {
               ) : (
                 "—"
               )}
+              <br />
+              <strong>Discapacidad:</strong>{" "}
+              {dto.esDiscapacitado === true || dto.EsDiscapacitado === true ? "Sí" : "No"}
             </p>
 
             <h6 className="border-bottom pb-2">Documentos adjuntos</h6>

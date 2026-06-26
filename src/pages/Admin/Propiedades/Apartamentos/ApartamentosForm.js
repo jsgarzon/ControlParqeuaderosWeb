@@ -4,6 +4,7 @@ import { Card, Table } from "react-bootstrap";
 import { FaPencilAlt, FaTrash } from "react-icons/fa";
 
 import * as ApartamentosService from "services/ApartamentosService";
+import ResidenteContactoAcciones from "components/ResidenteContactoAcciones/ResidenteContactoAcciones";
 import { useTableColor, getButtonStyle } from "context/TableColorContext";
 import ConfirmModal from "components/ConfirmModal/ConfirmModal";
 import MessageModal from "components/MessageModal/MessageModal";
@@ -217,7 +218,7 @@ function ApartamentosForm() {
                   <th style={theadStyle}>Residente</th>
                   <th style={theadStyle}>Conjunto</th>
                   <th style={theadStyle}>Creado</th>
-                  <th style={{ ...theadStyle, width: "100px", textAlign: "right" }}>
+                  <th style={{ ...theadStyle, width: "180px", textAlign: "right" }}>
                     Acciones
                   </th>
                 </tr>
@@ -237,6 +238,9 @@ function ApartamentosForm() {
                     const piso = a.piso ?? a.Piso ?? "";
                     const nombreResidente =
                       a.residenteNombreCompleto ?? a.ResidenteNombreCompleto ?? "";
+                    const idResidente = a.idResidente ?? a.IdResidente ?? null;
+                    const emailResidente = a.residenteEmail ?? a.ResidenteEmail ?? "";
+                    const telResidente = a.residenteTelefono ?? a.ResidenteTelefono ?? "";
                     const nombreConjunto = a.nombreConjunto ?? a.NombreConjunto ?? "";
                     const createdAt = a.createdAt ?? a.CreatedAt;
                     const displayNombre = [torre, num].filter(Boolean).join(" ") || id;
@@ -254,6 +258,13 @@ function ApartamentosForm() {
                         <td>{formatDate(createdAt)}</td>
                         <td className="text-right">
                           <div className="usuarios-tabla-acciones">
+                            <ResidenteContactoAcciones
+                              idResidente={idResidente}
+                              telefono={telResidente}
+                              email={emailResidente}
+                              nombreDestinatario={nombreResidente}
+                              onError={setError}
+                            />
                             <button
                               type="button"
                               className="btn btn-sm usuarios-btn-editar"

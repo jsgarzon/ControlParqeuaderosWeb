@@ -6,7 +6,7 @@ import { useTableColor } from "context/TableColorContext";
 import ParqueaderosForm from "./Parqueadero/ParqueaderosForm";
 import TipoCobroForm from "./Pago/TipoCobroForm";
 import UbicacionForm from "./Ubicacion/UbicacionForm";
-import SorteoAdminPage from "./SorteoAdminPage";
+import SorteoConvocatoriasPage from "./SorteoConvocatoriasPage";
 
 function hexToRgb(hex) {
   const m = hex.replace(/^#/, "").match(/^([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})$/);
@@ -20,8 +20,8 @@ function ParqueaderosPage() {
       ? "tipo-cobro"
       : location.state?.openTab === "ubicacion"
       ? "ubicacion"
-      : location.state?.openTab === "sorteo-admin"
-      ? "sorteo-admin"
+      : location.state?.openTab === "sorteo"
+      ? "sorteo"
       : "parqueaderos"
   );
   const { tableColor } = useTableColor();
@@ -32,7 +32,7 @@ function ParqueaderosPage() {
       tab === "parqueaderos" ||
       tab === "tipo-cobro" ||
       tab === "ubicacion" ||
-      tab === "sorteo-admin"
+      tab === "sorteo"
     ) {
       setActiveTab(tab);
     }
@@ -57,7 +57,7 @@ function ParqueaderosPage() {
     if (activeTab === "parqueaderos") return <ParqueaderosForm />;
     if (activeTab === "tipo-cobro") return <TipoCobroForm />;
     if (activeTab === "ubicacion") return <UbicacionForm />;
-    if (activeTab === "sorteo-admin") return <SorteoAdminPage />;
+    if (activeTab === "sorteo") return <SorteoConvocatoriasPage />;
     return <ParqueaderosForm />;
   };
 
@@ -151,10 +151,10 @@ function ParqueaderosPage() {
                 </Nav.Item>
                 <Nav.Item>
                   <Nav.Link
-                    eventKey="sorteo-admin"
-                    style={navLinkStyle("sorteo-admin")}
+                    eventKey="sorteo"
+                    style={navLinkStyle("sorteo")}
                   >
-                    Sorteo admin
+                    Sorteo
                   </Nav.Link>
                 </Nav.Item>
               </Nav>

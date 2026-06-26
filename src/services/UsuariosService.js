@@ -82,12 +82,34 @@ export async function remove(id) {
   return requestJson(`${BASE}/${id}`, { method: "DELETE" });
 }
 
-/**
- * Guarda el color de la tabla del usuario. PATCH /api/Usuarios/{id}/color
- */
+/** Guarda el color de la tabla del usuario. PATCH /api/Usuarios/{id}/color */
 export async function saveColor(idUsuario, color) {
   return requestJson(`${BASE}/${idUsuario}/color`, {
     method: "PATCH",
     body: JSON.stringify({ Color: color, color: color }),
   });
+}
+
+function boolExiste(data) {
+  return data?.existe === true || data?.Existe === true;
+}
+
+/** GET /api/Usuarios/existe-nombre-usuario */
+export async function existeNombreUsuario(nombre, idExcluir) {
+  const params = new URLSearchParams({ nombre: String(nombre ?? "").trim() });
+  if (idExcluir != null && idExcluir !== "") {
+    params.set("idExcluir", String(idExcluir));
+  }
+  const data = await requestJson(`${BASE}/existe-nombre-usuario?${params.toString()}`);
+  return boolExiste(data);
+}
+
+/** GET /api/Usuarios/existe-correo */
+export async function existeCorreo(email, idExcluir) {
+  const params = new URLSearchParams({ email: String(email ?? "").trim() });
+  if (idExcluir != null && idExcluir !== "") {
+    params.set("idExcluir", String(idExcluir));
+  }
+  const data = await requestJson(`${BASE}/existe-correo?${params.toString()}`);
+  return boolExiste(data);
 }

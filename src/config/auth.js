@@ -126,13 +126,15 @@ export function getSuperadminAlcanceHeaderValue() {
   return Number.isFinite(n) && n > 0 ? String(n) : null;
 }
 
-/** Indica si el usuario tiene perfil de administrador (sesión ya fusionada con perfil del conjunto si aplica). */
 /** Sesión JWT de portal residente (claim cuenta=residente en token; datos en usuario guardado). */
 export function esResidente() {
   const u = getUsuario();
   if (u?.esResidente === true || u?.EsResidente === true) return true;
   if (u?.idResidente != null && Number(u.idResidente) > 0) return true;
   if (u?.IdResidente != null && Number(u.IdResidente) > 0) return true;
+  const jwt = getJwtPayload();
+  if (String(jwt?.cuenta ?? "").toLowerCase() === "residente") return true;
+  if (jwt?.id_residente != null && Number(jwt.id_residente) > 0) return true;
   return false;
 }
 

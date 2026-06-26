@@ -5,6 +5,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useHistory } from "react-router-dom";
 import { Card, Table } from "react-bootstrap";
 import { FaPencilAlt, FaTrash } from "react-icons/fa";
+import ResidenteContactoAcciones from "components/ResidenteContactoAcciones/ResidenteContactoAcciones";
 import * as ResidentesService from "services/ResidentesService";
 import { useTableColor, getButtonStyle } from "context/TableColorContext";
 import ConfirmModal from "components/ConfirmModal/ConfirmModal";
@@ -12,7 +13,7 @@ import MessageModal from "components/MessageModal/MessageModal";
 import ApiErrorModal from "components/ApiErrorModal/ApiErrorModal";
 import TableToolbar from "components/TableToolbar/TableToolbar";
 import TablePagination from "components/TablePagination/TablePagination";
-import { getUsuario } from "config/auth";
+import { isAdministrador, esResidente } from "config/auth";
 import "pages/Admin/Usuarios/usuarios-tabla.css";
 
 const tableStyles = { fontSize: "13px" };
@@ -66,10 +67,7 @@ function ResidentesLista() {
   );
   const rowEven = useMemo(() => ({ backgroundColor: palette.rowEven }), [palette]);
 
-  const usuarioEnSesion = getUsuario();
-  const nombrePerfilSesion =
-    (usuarioEnSesion && (usuarioEnSesion.nombrePerfil || usuarioEnSesion.NombrePerfil)) || "";
-  const esAdministrador = /administrador/i.test(nombrePerfilSesion);
+  const puedeGestionarResidentes = isAdministrador() && !esResidente();
   const nuevoButtonStyle = getButtonStyle(tableColor);
 
   const filtered = useMemo(() => {
@@ -172,7 +170,7 @@ function ResidentesLista() {
             <Card.Title as="h4">Listado</Card.Title>
             <p className="card-category mb-0">Personas asociadas a conjuntos</p>
           </div>
-          {esAdministrador && (
+          {puedeGestionarResidentes && (
             <button
               type="button"
               className="btn btn-primary btn-fill"
@@ -181,7 +179,7 @@ function ResidentesLista() {
                 borderColor: nuevoButtonStyle.borderColor,
                 color: nuevoButtonStyle.color,
               }}
-              onClick={() => history.push("/admin/residentes/form")}
+              onClick={() => history.push("/admin/residentes/nuevo")}
             >
               Nuevo residente&nbsp;+
             </button>
@@ -214,7 +212,7 @@ function ResidentesLista() {
                           <th style={theadStyle}>Conjunto</th>
                           <th style={theadStyle}>Propietario</th>
                           <th style={theadStyle}>Creado</th>
-                          <th style={{ ...theadStyle, width: "100px", textAlign: "right" }}>
+                          <th style={{ ...theadStyle, width: "150px", textAlign: "right" }}>
                             Acciones
                           </th>
                         </tr>
@@ -261,6 +259,13 @@ function ResidentesLista() {
                                 <td>{formatDate(fc)}</td>
                                 <td className="text-right">
                                   <div className="usuarios-tabla-acciones">
+                                    <ResidenteContactoAcciones
+                                      idResidente={id}
+                                      telefono={tel}
+                                      email={email}
+                                      nombreDestinatario={labelNombre}
+                                      onError={setError}
+                                    />
                                     <button
                                       type="button"
                                       className="btn btn-sm usuarios-btn-editar"

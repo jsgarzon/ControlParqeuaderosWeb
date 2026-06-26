@@ -101,8 +101,8 @@ export default function ApartamentosCargaMasiva({ onImportSuccess }) {
             <strong>TipoDocumento</strong> y <strong>NumeroDocumento</strong> (deben existir en el
             conjunto); no se usa IdResidente. Debe tener conjunto activo en sesión.
           </Alert>
-          <Row className="mb-3">
-            <Col md="6">
+          <Form onSubmit={handleProcesar}>
+            <div className="carga-masiva-botones-par mb-2">
               <Button
                 type="button"
                 variant="primary"
@@ -117,41 +117,39 @@ export default function ApartamentosCargaMasiva({ onImportSuccess }) {
               >
                 {downloading ? "Descargando…" : "Descargar plantilla Excel"}
               </Button>
-            </Col>
-          </Row>
-          <Form onSubmit={handleProcesar}>
+              <Form.Control
+                id={INPUT_ID}
+                type="file"
+                className="d-none"
+                accept=".xlsx"
+                onChange={(ev) =>
+                  setArchivo(ev.target.files?.[0] ?? null)
+                }
+              />
+              <Button
+                as="label"
+                htmlFor={INPUT_ID}
+                variant="primary"
+                className="btn-fill btn-masiva-prop mb-0"
+                style={{
+                  cursor: "pointer",
+                  backgroundColor: buttonStyle.backgroundColor,
+                  borderColor: buttonStyle.borderColor,
+                  color: buttonStyle.color,
+                }}
+              >
+                {archivo ? "Cambiar archivo .xlsx" : "Seleccionar archivo .xlsx"}
+              </Button>
+            </div>
+            {archivo ? (
+              <Form.Text className="text-muted d-block mb-3">
+                Seleccionado: <strong>{archivo.name}</strong>
+              </Form.Text>
+            ) : (
+              <div className="mb-3" />
+            )}
             <Row>
-              <Col md="8">
-                <Form.Control
-                  id={INPUT_ID}
-                  type="file"
-                  className="d-none"
-                  accept=".xlsx"
-                  onChange={(ev) =>
-                    setArchivo(ev.target.files?.[0] ?? null)
-                  }
-                />
-                <Button
-                  as="label"
-                  htmlFor={INPUT_ID}
-                  variant="primary"
-                  className="btn-fill btn-masiva-prop"
-                  style={{
-                    cursor: "pointer",
-                    backgroundColor: buttonStyle.backgroundColor,
-                    borderColor: buttonStyle.borderColor,
-                    color: buttonStyle.color,
-                  }}
-                >
-                  {archivo ? "Cambiar archivo .xlsx" : "Seleccionar archivo .xlsx"}
-                </Button>
-                {archivo ? (
-                  <Form.Text className="text-muted d-block mt-2">
-                    Seleccionado: <strong>{archivo.name}</strong>
-                  </Form.Text>
-                ) : null}
-              </Col>
-              <Col md="4" className="d-flex align-items-end pb-2">
+              <Col md="4" xs="12">
                 <Button
                   type="submit"
                   variant="primary"

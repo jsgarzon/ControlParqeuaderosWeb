@@ -15,6 +15,7 @@ import PropiedadesPage from "pages/Admin/Propiedades/PropiedadesPage.js";
 import Usuarios from "pages/Admin/Usuarios/UsuariosLista.js";
 import ParqueaderosPage from "pages/Admin/Parqueaderos/ParqueaderosPage.js";
 import SorteoPage from "pages/Admin/Parqueaderos/SorteoPage.js";
+import SorteoConvocatoriasPage from "pages/Admin/Parqueaderos/SorteoConvocatoriasPage.js";
 import SorteoAdminPage from "pages/Admin/Parqueaderos/SorteoAdminPage.js";
 import SorteoAdminInscripcionDetallePage from "pages/Admin/Parqueaderos/SorteoAdminInscripcionDetallePage.js";
 import UsuariosCrear from "pages/Admin/Usuarios/UsuariosCrear.js";
@@ -53,6 +54,7 @@ export const adminRegisteredRoutes = [
   { path: "/admin/perfiles-menu/nuevo-menu", render: () => <Redirect to="/admin/permisos/nuevo-menu" /> },
   { path: "/admin/perfiles-menu", render: () => <Redirect to="/admin/permisos" /> },
   { path: "/admin/usuarios/nuevo", component: UsuariosCrear },
+  { path: "/admin/residentes/nuevo", component: NuevoResidente },
   { path: "/admin/residentes/form", component: NuevoResidente },
   { path: "/admin/residentes", component: ResidentesPage },
   { path: "/admin/propiedades/ciudad/form", component: NuevaCiudad },
@@ -68,6 +70,7 @@ export const adminRegisteredRoutes = [
     path: "/admin/parqueaderos/sorteo-admin/inscripcion/:idInscripcion",
     component: SorteoAdminInscripcionDetallePage,
   },
+  { path: "/admin/parqueaderos/sorteo", component: SorteoConvocatoriasPage },
   { path: "/admin/parqueaderos/sorteo-admin", component: SorteoAdminPage },
   { path: "/admin/parqueaderos/ubicacion/form", component: NuevaUbicacion },
   { path: "/admin/parqueaderos/tipo-cobro/form", component: NuevaTipoCobro },

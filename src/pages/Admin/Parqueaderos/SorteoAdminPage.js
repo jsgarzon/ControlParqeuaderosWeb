@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useHistory } from "react-router-dom";
-import { Alert, Button, Card, Col, Container, Form, Nav, Row, Spinner, Table } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Col, Container, Form, Nav, Row, Spinner, Table } from "react-bootstrap";
 import { FaEye } from "react-icons/fa";
 
 import TableToolbar from "components/TableToolbar/TableToolbar";
 import TablePagination from "components/TablePagination/TablePagination";
 import { useTableColor, getButtonStyle } from "context/TableColorContext";
 import * as SorteoAdminService from "services/SorteoAdminService";
+import { formatApiDateTime } from "utils/formatApiDateTime";
+import SorteoSelector from "pages/Admin/Parqueaderos/SorteoSelector";
 import "pages/Admin/Usuarios/usuarios-tabla.css";
 
 const tableStyles = { fontSize: "13px" };
@@ -62,7 +64,7 @@ function SorteoAdminPage() {
       color: palette.headerText,
       fontSize: "12px",
       fontWeight: 600,
-      textAlign: "center",
+      textAlign: "left",
       borderBottom: `1px solid ${palette.border}`,
     }),
     [palette]
@@ -73,7 +75,10 @@ function SorteoAdminPage() {
 
   const [activeTab, setActiveTab] = useState("inscritos");
   const [loading, setLoading] = useState(true);
+  const [loadingConvocatorias, setLoadingConvocatorias] = useState(true);
   const [error, setError] = useState(null);
+  const [convocatorias, setConvocatorias] = useState([]);
+  const [idSorteoConvocatoria, setIdSorteoConvocatoria] = useState("");
   const [inscripciones, setInscripciones] = useState([]);
   const [searchInscritos, setSearchInscritos] = useState("");
   const [pageInscritos, setPageInscritos] = useState(1);
@@ -86,11 +91,32 @@ function SorteoAdminPage() {
   const [ejecutando, setEjecutando] = useState(false);
   const [ultimoResultado, setUltimoResultado] = useState(null);
 
+  const cargarConvocatorias = useCallback(async () => {
+    setLoadingConvocatorias(true);
+    try {
+      const data = await SorteoAdminService.listarConvocatorias();
+      const lista = Array.isArray(data) ? data : [];
+      setConvocatorias(lista);
+      setIdSorteoConvocatoria((prev) => {
+        if (prev && lista.some((c) => String(c.idSorteoConvocatoria) === String(prev))) return prev;
+        if (lista.length === 1) return String(lista[0].idSorteoConvocatoria);
+        return "";
+      });
+      return lista;
+    } catch {
+      setConvocatorias([]);
+      return [];
+    } finally {
+      setLoadingConvocatorias(false);
+    }
+  }, []);
+
   const cargarTabla = useCallback(async () => {
     setError(null);
     setLoading(true);
     try {
-      const data = await SorteoAdminService.listarInscripciones();
+      const idConv = idSorteoConvocatoria ? parseInt(idSorteoConvocatoria, 10) : null;
+      const data = await SorteoAdminService.listarInscripciones(idConv || undefined);
       setInscripciones(Array.isArray(data) ? data : []);
     } catch (e) {
       setError(e.message || "No se pudieron cargar las inscripciones.");
@@ -98,7 +124,7 @@ function SorteoAdminPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [idSorteoConvocatoria]);
 
   const cargarHistorial = useCallback(async () => {
     try {
@@ -110,8 +136,12 @@ function SorteoAdminPage() {
   }, []);
 
   useEffect(() => {
-    cargarTabla();
-  }, [cargarTabla]);
+    cargarConvocatorias();
+  }, [cargarConvocatorias]);
+
+  useEffect(() => {
+    if (activeTab === "inscritos") cargarTabla();
+  }, [activeTab, idSorteoConvocatoria, cargarTabla]);
 
   useEffect(() => {
     if (activeTab === "sorteo") cargarHistorial();
@@ -187,13 +217,19 @@ function SorteoAdminPage() {
   });
 
   const onEjecutar = async () => {
+    const idConv = parseInt(idSorteoConvocatoria, 10);
+    if (!idConv) {
+      setError("Seleccione el sorteo que desea ejecutar.");
+      return;
+    }
     setError(null);
     setEjecutando(true);
     try {
-      const res = await SorteoAdminService.ejecutarSorteo(observaciones.trim() || undefined);
+      const res = await SorteoAdminService.ejecutarSorteo(idConv, observaciones.trim() || undefined);
       setUltimoResultado(res);
       setObservaciones("");
       await cargarHistorial();
+      await cargarConvocatorias();
     } catch (e) {
       setError(e.message || "No se pudo ejecutar el sorteo.");
     } finally {
@@ -266,7 +302,13 @@ function SorteoAdminPage() {
 
               {activeTab === "inscritos" && (
                 <>
-                  <div className="d-flex justify-content-end mb-3">
+                  <SorteoSelector
+                    convocatorias={convocatorias}
+                    value={idSorteoConvocatoria}
+                    onChange={setIdSorteoConvocatoria}
+                    disabled={loading || loadingConvocatorias}
+                  />
+                  <div className="d-flex justify-content-end mb-3 px-3">
                     <button
                       type="button"
                       className="btn btn-primary btn-fill btn-sm"
@@ -310,7 +352,7 @@ function SorteoAdminPage() {
                             <th style={theadStyle}>Vehículo</th>
                             <th style={theadStyle}>Estado</th>
                             <th style={theadStyle}>Fecha registro</th>
-                            <th style={{ ...theadStyle, width: "100px", textAlign: "right" }}>
+                            <th className="th-acciones" style={{ ...theadStyle, width: "100px" }}>
                               Acciones
                             </th>
                           </tr>
@@ -330,20 +372,28 @@ function SorteoAdminPage() {
                                 key={row.idInscripcion}
                                 style={index % 2 === 0 ? rowEven : rowOdd}
                               >
-                                <td className="text-center">{row.idInscripcion}</td>
+                                <td>{row.idInscripcion}</td>
                                 <td>{row.residenteNombreCompleto}</td>
                                 <td>{row.apartamentoEtiqueta}</td>
-                                <td className="text-center small">
+                                <td>
                                   {[row.tipoVehiculoNombre, row.placaVehiculo].filter(Boolean).join(" · ") ||
                                     "—"}
+                                  {(row.esDiscapacitado === true || row.EsDiscapacitado === true) && (
+                                    <>
+                                      <br />
+                                      <Badge bg="info" className="mt-1">
+                                        Discapacidad
+                                      </Badge>
+                                    </>
+                                  )}
                                 </td>
-                                <td className="text-center" title={row.estadoNombre || row.estado || ""}>
+                                <td title={row.estadoNombre || row.estado || ""}>
                                   {row.estadoNombre || row.estado || "—"}
                                 </td>
-                                <td className="text-center">
-                                  {row.creadoEn ? new Date(row.creadoEn).toLocaleString() : "—"}
+                                <td className="text-nowrap">
+                                  {row.creadoEn ? formatApiDateTime(row.creadoEn) : "—"}
                                 </td>
-                                <td className="text-right">
+                                <td className="td-acciones">
                                   <div className="usuarios-tabla-acciones justify-content-end">
                                     <button
                                       type="button"
@@ -384,6 +434,14 @@ function SorteoAdminPage() {
 
               {activeTab === "sorteo" && (
                 <>
+                  <SorteoSelector
+                    convocatorias={convocatorias}
+                    value={idSorteoConvocatoria}
+                    onChange={setIdSorteoConvocatoria}
+                    disabled={ejecutando || loadingConvocatorias}
+                    label="Sorteo a ejecutar"
+                  />
+                  <div className="px-3">
                   <p className="text-muted small">
                     Se elige al azar una inscripción en estado <strong>APROBADO</strong> y un
                     parqueadero registrado en el conjunto. El resultado queda guardado en la base de
@@ -425,7 +483,7 @@ function SorteoAdminPage() {
                     <Alert variant="success" className="mt-4 mb-0">
                       <strong>Sorteo #{ultimoResultado.numeroSorteo}</strong> —{" "}
                       {ultimoResultado.fechaEjecucion
-                        ? new Date(ultimoResultado.fechaEjecucion).toLocaleString()
+                        ? formatApiDateTime(ultimoResultado.fechaEjecucion)
                         : ""}
                       <hr className="my-2" />
                       <div>
@@ -444,7 +502,9 @@ function SorteoAdminPage() {
                     </Alert>
                   )}
 
-                  <h6 className="mt-4 mb-2">Historial de sorteos</h6>
+                  </div>
+
+                  <h6 className="mt-4 mb-2 px-3">Historial de sorteos</h6>
                   <div className="table-full-width table-responsive px-0">
                     <TableToolbar
                       value={searchHistorial}
@@ -480,13 +540,13 @@ function SorteoAdminPage() {
                         ) : (
                           paginatedHistorial.map((h, index) => (
                             <tr key={h.idSorteo} style={index % 2 === 0 ? rowEven : rowOdd}>
-                              <td className="text-center">{h.numeroSorteo}</td>
-                              <td className="text-center">
-                                {h.fechaEjecucion ? new Date(h.fechaEjecucion).toLocaleString() : "—"}
+                              <td>{h.numeroSorteo}</td>
+                              <td className="text-nowrap">
+                                {h.fechaEjecucion ? formatApiDateTime(h.fechaEjecucion) : "—"}
                               </td>
                               <td>{h.ganadorNombreCompleto}</td>
                               <td>{h.ganadorApartamentoEtiqueta}</td>
-                              <td className="text-center">#{h.parqueaderoNumero}</td>
+                              <td>#{h.parqueaderoNumero}</td>
                             </tr>
                           ))
                         )}

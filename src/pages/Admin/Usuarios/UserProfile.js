@@ -35,6 +35,13 @@ import {
 } from "config/auth";
 import { ThemeFormCheck } from "components/ThemeFormCheck/ThemeFormCheck";
 import { filtrarPerfilesParaUsuarios } from "utils/perfilesUsuario";
+import {
+  MAX_NOMBRE_USUARIO,
+  sanitizeNombreUsuario,
+  validateNombreUsuario,
+} from "utils/nombreUsuario";
+import { validateEmail } from "utils/email";
+import { useUsuarioDuplicadoCheck } from "hooks/useUsuarioDuplicadoCheck";
 import * as UsuariosService from "services/UsuariosService";
 import * as ResidentesService from "services/ResidentesService";
 import * as PerfilesService from "services/PerfilesService";
@@ -73,6 +80,14 @@ function UserProfile() {
   const [editUsuarioConjuntoRow, setEditUsuarioConjuntoRow] = useState(null);
   const [conjuntosRefreshKey, setConjuntosRefreshKey] = useState(0);
   const [asignacionesFilas, setAsignacionesFilas] = useState([]);
+  const [validationError, setValidationError] = useState(null);
+
+  const {
+    fieldErrors,
+    validarNombreUsuarioBlur,
+    validarEmailBlur,
+    limpiarErrorCampo,
+  } = useUsuarioDuplicadoCheck(esSesionResidente ? null : idUsuario);
 
   const onFilasConjuntosCargadas = useCallback((filas) => {
     setAsignacionesFilas(Array.isArray(filas) ? filas : []);
@@ -178,7 +193,9 @@ function UserProfile() {
           setForm({
             nombres: get(user, "nombres", "Nombres"),
             apellidos: get(user, "apellidos", "Apellidos"),
-            nombreUsuario: get(user, "nombreUsuario", "usuario", "NombreUsuario"),
+            nombreUsuario: sanitizeNombreUsuario(
+              get(user, "nombreUsuario", "usuario", "NombreUsuario")
+            ),
             password: "",
             rol: rolStr,
             idPerfil: idP,
@@ -244,6 +261,25 @@ function UserProfile() {
     });
   };
 
+  const handleNombreUsuarioChange = (e) => {
+    setValidationError(null);
+    limpiarErrorCampo("nombreUsuario");
+    setForm((prev) => ({
+      ...prev,
+      nombreUsuario: sanitizeNombreUsuario(e.target.value),
+    }));
+  };
+
+  const handleEmailAdminChange = (e) => {
+    setValidationError(null);
+    limpiarErrorCampo("email");
+    handleChange("email")(e);
+  };
+
+  const bloquearEspacioEnUsuario = (e) => {
+    if (e.key === " " || e.key === "Spacebar") e.preventDefault();
+  };
+
   const doUpdate = () => {
     if (saving) return;
     if (!esSesionResidente && !idUsuario) return;
@@ -257,7 +293,7 @@ function UserProfile() {
         Apellidos: form.apellidos,
         TipoDocumento: form.tipoDocumento?.trim() || null,
         NumeroDocumento: form.numeroDocumento?.trim() || null,
-        Email: form.email,
+        Email: validateEmail(form.email, { required: true }).value,
         Telefono: form.telefono,
         Password: form.password || null,
       };
@@ -278,10 +314,10 @@ function UserProfile() {
     const payload = {
       nombres: form.nombres,
       apellidos: form.apellidos,
-      nombreUsuario: form.nombreUsuario,
+      nombreUsuario: sanitizeNombreUsuario(form.nombreUsuario),
       password: form.password,
       rol: form.rol,
-      email: form.email,
+      email: validateEmail(form.email).value,
       telefono: form.telefono,
       acercaDeMi: form.acercaDeMi,
       superadmin: esSuperadminMarcadoEnCuenta() ? !!form.superadmin : undefined,
@@ -304,8 +340,37 @@ function UserProfile() {
     if (vieneDeTablaRef.current) history.replace("/admin/usuarios");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (esSesionResidente) {
+      const emailVal = validateEmail(form.email, { required: true });
+      if (!emailVal.valid) {
+        setValidationError(emailVal.message);
+        return;
+      }
+    } else if (isAdministrador()) {
+      const usuarioVal = validateNombreUsuario(form.nombreUsuario);
+      if (!usuarioVal.valid) {
+        setValidationError(usuarioVal.message);
+        return;
+      }
+      const emailVal = validateEmail(form.email);
+      if (!emailVal.valid) {
+        setValidationError(emailVal.message);
+        return;
+      }
+      const usuarioCheck = await validarNombreUsuarioBlur(form.nombreUsuario);
+      const emailCheck = await validarEmailBlur(form.email);
+      if (!usuarioCheck.valid || !emailCheck.valid) {
+        setValidationError(
+          usuarioCheck.message ||
+            emailCheck.message ||
+            "Corrija los errores en usuario o correo antes de continuar."
+        );
+        return;
+      }
+    }
+    setValidationError(null);
     setShowConfirmModal(true);
   };
 
@@ -417,6 +482,11 @@ function UserProfile() {
               </Card.Header>
               <Card.Body>
                 <Form onSubmit={handleSubmit}>
+                  {validationError && (
+                    <div className="alert alert-warning py-2 small">
+                      {validationError}
+                    </div>
+                  )}
                   {!esSesionResidente && (
                     <>
                       {!esSuperAdminCuenta() && (
@@ -452,11 +522,21 @@ function UserProfile() {
                             <label>Usuario</label>
                             <Form.Control
                               value={form.nombreUsuario}
-                              onChange={handleChange("nombreUsuario")}
+                              onChange={handleNombreUsuarioChange}
+                              onBlur={() => {
+                                if (!soloLectura) validarNombreUsuarioBlur(form.nombreUsuario);
+                              }}
+                              onKeyDown={bloquearEspacioEnUsuario}
                               placeholder="Usuario"
                               type="text"
+                              maxLength={MAX_NOMBRE_USUARIO}
+                              autoComplete="username"
                               readOnly={soloLectura}
+                              isInvalid={Boolean(fieldErrors.nombreUsuario)}
                             />
+                            <Form.Control.Feedback type="invalid">
+                              {fieldErrors.nombreUsuario}
+                            </Form.Control.Feedback>
                           </Form.Group>
                         </Col>
                         <Col className="pl-1" md="6">
@@ -464,32 +544,22 @@ function UserProfile() {
                             <label>Correo</label>
                             <Form.Control
                               value={form.email}
-                              onChange={handleChange("email")}
+                              onChange={handleEmailAdminChange}
+                              onBlur={() => {
+                                if (!soloLectura) validarEmailBlur(form.email);
+                              }}
                               placeholder="Correo"
                               type="email"
                               readOnly={soloLectura}
+                              isInvalid={Boolean(fieldErrors.email)}
                             />
+                            <Form.Control.Feedback type="invalid">
+                              {fieldErrors.email}
+                            </Form.Control.Feedback>
                           </Form.Group>
                         </Col>
                       </Row>
                     </>
-                  )}
-                  {!esSesionResidente &&
-                    esSuperadminMarcadoEnCuenta() &&
-                    !soloLectura && (
-                    <Row className="mb-2 justify-content-start">
-                      <Col md="12" className="text-left pr-1 pl-1">
-                        <ThemeFormCheck
-                          id="perfil-superadmin"
-                          className="mb-1 pl-0"
-                          label="Súper administrador (acceso global)"
-                          checked={!!form.superadmin}
-                          onChange={(v) =>
-                            setForm((prev) => ({ ...prev, superadmin: v }))
-                          }
-                        />
-                      </Col>
-                    </Row>
                   )}
                   {esSesionResidente && (
                     <Row className="mb-1">
@@ -609,17 +679,37 @@ function UserProfile() {
                       </Col>
                     </Row>
                   )}
-                  <Row>
-                    <Col md="12" className="d-flex justify-content-end gap-2">
-                      {vieneDeTabla && (
-                        <AdminCancelButton onClick={() => history.push("/admin/usuarios")} />
-                      )}
-                      <AdminGuardarButton
-                        type="submit"
-                        disabled={soloLectura || saving}
-                      >
-                        {saving ? "Actualizando..." : "Actualizar"}
-                      </AdminGuardarButton>
+                  <Row className="align-items-center">
+                    <Col
+                      md="12"
+                      className="d-flex align-items-center justify-content-between w-100"
+                    >
+                      <div>
+                        {!esSesionResidente &&
+                          esSuperadminMarcadoEnCuenta() &&
+                          !soloLectura && (
+                            <ThemeFormCheck
+                              id="perfil-superadmin"
+                              className="mb-0 pl-0"
+                              label="Súper administrador (acceso global)"
+                              checked={!!form.superadmin}
+                              onChange={(v) =>
+                                setForm((prev) => ({ ...prev, superadmin: v }))
+                              }
+                            />
+                          )}
+                      </div>
+                      <div className="d-flex justify-content-end gap-2 flex-shrink-0">
+                        {vieneDeTabla && (
+                          <AdminCancelButton onClick={() => history.push("/admin/usuarios")} />
+                        )}
+                        <AdminGuardarButton
+                          type="submit"
+                          disabled={soloLectura || saving}
+                        >
+                          {saving ? "Actualizando..." : "Actualizar"}
+                        </AdminGuardarButton>
+                      </div>
                     </Col>
                   </Row>
                 </Form>

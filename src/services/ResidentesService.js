@@ -89,6 +89,17 @@ export async function remove(id) {
   return requestJson(`${BASE}/${id}`, { method: "DELETE" });
 }
 
+/** POST /api/Residentes/{id}/enviar-correo */
+export async function enviarCorreo(id, { asunto, cuerpo }) {
+  return requestJson(`${BASE}/${id}/enviar-correo`, {
+    method: "POST",
+    body: JSON.stringify({
+      Asunto: asunto,
+      Cuerpo: cuerpo,
+    }),
+  });
+}
+
 /** Descarga plantilla Excel .xlsx (columnas según rol en el servidor). */
 export async function downloadPlantillaXlsxBlob() {
   const res = await requestBlob(`${BASE}/plantilla`);

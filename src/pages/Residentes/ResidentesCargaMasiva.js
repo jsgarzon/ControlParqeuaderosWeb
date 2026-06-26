@@ -127,8 +127,8 @@ export default function ResidentesCargaMasivaTab() {
             )}
           </Alert>
 
-          <Row className="mb-3">
-            <Col md="6">
+          <Form onSubmit={handleProcesar}>
+            <div className="carga-masiva-botones-par mb-2">
               <Button
                 type="button"
                 variant="primary"
@@ -143,48 +143,41 @@ export default function ResidentesCargaMasivaTab() {
               >
                 {downloading ? "Descargando…" : "Descargar plantilla Excel"}
               </Button>
-            </Col>
-          </Row>
-
-          <Form onSubmit={handleProcesar}>
+              <Form.Control
+                id={INPUT_XLSX_ID}
+                type="file"
+                className="d-none"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                onChange={(ev) =>
+                  setArchivo(ev.target.files && ev.target.files[0] ? ev.target.files[0] : null)
+                }
+              />
+              <Button
+                as="label"
+                htmlFor={INPUT_XLSX_ID}
+                variant="primary"
+                className="btn-fill btn-accion-res-masiva mb-0"
+                style={{
+                  cursor: "pointer",
+                  backgroundColor: buttonStyle.backgroundColor,
+                  borderColor: buttonStyle.borderColor,
+                  color: buttonStyle.color,
+                }}
+              >
+                {archivo ? "Cambiar archivo .xlsx" : "Seleccionar archivo .xlsx"}
+              </Button>
+            </div>
+            {archivo ? (
+              <Form.Text className="text-muted d-block mb-2">
+                Seleccionado: <strong>{archivo.name}</strong>
+              </Form.Text>
+            ) : null}
+            <Form.Text className="text-muted d-block mb-3">
+              Hoja &quot;Datos&quot;: primera fila encabezados. Elimine o sustituya la fila de
+              ejemplo antes de cargar masivamente.
+            </Form.Text>
             <Row>
-              <Col md="8">
-                <Form.Group>
-                  <Form.Control
-                    id={INPUT_XLSX_ID}
-                    type="file"
-                    className="d-none"
-                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                    onChange={(ev) =>
-                      setArchivo(ev.target.files && ev.target.files[0] ? ev.target.files[0] : null)
-                    }
-                  />
-                  <Button
-                    as="label"
-                    htmlFor={INPUT_XLSX_ID}
-                    variant="primary"
-                    className="btn-fill btn-accion-res-masiva"
-                    style={{
-                      cursor: "pointer",
-                      backgroundColor: buttonStyle.backgroundColor,
-                      borderColor: buttonStyle.borderColor,
-                      color: buttonStyle.color,
-                    }}
-                  >
-                    {archivo ? "Cambiar archivo .xlsx" : "Seleccionar archivo .xlsx"}
-                  </Button>
-                  {archivo ? (
-                    <Form.Text className="text-muted d-block mt-2">
-                      Seleccionado: <strong>{archivo.name}</strong>
-                    </Form.Text>
-                  ) : null}
-                  <Form.Text className="text-muted d-block mt-2">
-                    Hoja &quot;Datos&quot;: primera fila encabezados. Elimine o sustituya la fila de
-                    ejemplo antes de cargar masivamente.
-                  </Form.Text>
-                </Form.Group>
-              </Col>
-              <Col md="4" className="d-flex align-items-end pb-3">
+              <Col md="4" xs="12">
                 <Button
                   type="submit"
                   variant="primary"

@@ -7,13 +7,18 @@ export function listarApartamentos() {
 }
 
 /**
- * @param {number|undefined} [idApartamento] - Si se indica, devuelve la inscripción de ese apartamento; si no, la más reciente.
+ * @param {number|undefined} idApartamento
+ * @param {number|undefined} idSorteoConvocatoria
  */
-export function obtenerMiInscripcion(idApartamento) {
-  const q =
-    idApartamento != null && idApartamento !== ""
-      ? `?idApartamento=${encodeURIComponent(String(idApartamento))}`
-      : "";
+export function obtenerMiInscripcion(idApartamento, idSorteoConvocatoria) {
+  const params = new URLSearchParams();
+  if (idApartamento != null && idApartamento !== "") {
+    params.set("idApartamento", String(idApartamento));
+  }
+  if (idSorteoConvocatoria != null && idSorteoConvocatoria !== "") {
+    params.set("idSorteoConvocatoria", String(idSorteoConvocatoria));
+  }
+  const q = params.toString() ? `?${params.toString()}` : "";
   return requestJson(`${BASE}/mi-inscripcion${q}`);
 }
 
@@ -23,6 +28,18 @@ export function listarPublicaciones() {
 
 export function listarTiposVehiculoSorteo() {
   return requestJson(`${BASE}/tipos-vehiculo`);
+}
+
+export function listarConvocatoriasAbiertas() {
+  return requestJson(`${BASE}/convocatorias-abiertas`);
+}
+
+export function obtenerContextoInscripcion() {
+  return requestJson(`${BASE}/contexto-inscripcion`);
+}
+
+export function listarMisInscripciones() {
+  return requestJson(`${BASE}/mis-inscripciones`);
 }
 
 /**
@@ -35,9 +52,11 @@ export function listarTiposVehiculoSorteo() {
  * @param {File} documento
  */
 export function enviarInscripcion(
+  idSorteoConvocatoria,
   idApartamento,
   idSorteoTipoVehiculo,
   placaVehiculo,
+  esDiscapacitado,
   soat,
   tecnomecanica,
   tarjetaPropiedad,
@@ -45,10 +64,12 @@ export function enviarInscripcion(
   confirmarReemplazo = false
 ) {
   const fd = new FormData();
+  fd.append("idSorteoConvocatoria", String(idSorteoConvocatoria));
   fd.append("idApartamento", String(idApartamento));
   fd.append("confirmarReemplazo", confirmarReemplazo ? "true" : "false");
   fd.append("idSorteoTipoVehiculo", String(idSorteoTipoVehiculo));
   fd.append("placaVehiculo", placaVehiculo ?? "");
+  fd.append("esDiscapacitado", esDiscapacitado ? "true" : "false");
   fd.append("soat", soat);
   fd.append("tecnomecanica", tecnomecanica);
   fd.append("tarjetaPropiedad", tarjetaPropiedad);

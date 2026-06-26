@@ -5,7 +5,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useHistory } from "react-router-dom";
 import { Card, Table, Container, Row, Col } from "react-bootstrap";
-import { FaPencilAlt, FaTrash } from "react-icons/fa";
+import { FaPencilAlt, FaTrash, FaWhatsapp } from "react-icons/fa";
+import { abrirWhatsApp, telefonoParaWhatsApp } from "utils/telefonoWhatsApp";
 import * as UsuariosService from "services/UsuariosService";
 import { useTableColor, getButtonStyle } from "context/TableColorContext";
 import ConfirmModal from "components/ConfirmModal/ConfirmModal";
@@ -40,6 +41,11 @@ function tablaPalette(hex) {
     editButton: `rgb(${darker[0]},${darker[1]},${darker[2]})`,
     editButtonHover: rgba(0.12),
   };
+}
+
+function getTelefonoRaw(u) {
+  const tel = u?.telefono ?? u?.Telefono ?? "";
+  return String(tel).trim();
 }
 
 function UsuariosLista() {
@@ -231,7 +237,7 @@ function UsuariosLista() {
                         <th style={theadStyle}>Email</th>
                         <th style={theadStyle}>Teléfono</th>
                         <th style={theadStyle}>Creado</th>
-                        <th style={{ ...theadStyle, width: "100px", textAlign: "right" }}>
+                        <th style={{ ...theadStyle, width: "130px", textAlign: "right" }}>
                           Acciones
                         </th>
                       </tr>
@@ -244,7 +250,10 @@ function UsuariosLista() {
                           </td>
                         </tr>
                       ) : (
-                        paginatedUsuarios.map((u, index) => (
+                        paginatedUsuarios.map((u, index) => {
+                          const telefono = getTelefonoRaw(u);
+                          const whatsappHabilitado = Boolean(telefonoParaWhatsApp(telefono));
+                          return (
                           <tr
                             key={u.idUsuario}
                             style={index % 2 === 0 ? rowEven : rowOdd}
@@ -260,10 +269,28 @@ function UsuariosLista() {
                                   "Por conjunto"}
                             </td>
                             <td>{cell(u.email)}</td>
-                            <td>{cell(u.telefono)}</td>
+                            <td>{cell(telefono)}</td>
                             <td>{formatDate(u.createdAt)}</td>
                             <td className="text-right">
                               <div className="usuarios-tabla-acciones">
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-success usuarios-btn-whatsapp"
+                                  disabled={!whatsappHabilitado}
+                                  onClick={() => abrirWhatsApp(telefono)}
+                                  title={
+                                    whatsappHabilitado
+                                      ? `Escribir por WhatsApp a ${telefono}`
+                                      : "Sin teléfono registrado"
+                                  }
+                                  aria-label={
+                                    whatsappHabilitado
+                                      ? "Abrir WhatsApp"
+                                      : "WhatsApp no disponible"
+                                  }
+                                >
+                                  <FaWhatsapp size={14} aria-hidden />
+                                </button>
                                 <button
                                   type="button"
                                   className="btn btn-sm usuarios-btn-editar"
@@ -291,7 +318,8 @@ function UsuariosLista() {
                               </div>
                             </td>
                           </tr>
-                        ))
+                          );
+                        })
                       )}
                     </tbody>
                   </Table>

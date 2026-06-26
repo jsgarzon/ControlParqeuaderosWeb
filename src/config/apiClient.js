@@ -21,6 +21,23 @@ export function buildAuthHeaders(extra = {}) {
 
 const DEFAULT_ERROR_MESSAGE = "Error en la solicitud";
 
+function mensajeRespuestaNoJson(res, text) {
+  const snippet = (text || "").trim();
+  if (res.status === 401) return "No autorizado. Inicie sesión nuevamente.";
+  if (res.status === 403) return "No tiene permiso para realizar esta acción.";
+  if (res.status === 404) return "El recurso solicitado no fue encontrado.";
+  if (res.status >= 500) {
+    return "Error interno del servidor. Verifique que la API esté en ejecución e intente de nuevo.";
+  }
+  if (/^Microsoft\./i.test(snippet) || snippet.startsWith("<")) {
+    return "La respuesta del servidor no es válida. Contacte al administrador del sistema.";
+  }
+  if (snippet.length > 160) {
+    return `Respuesta inesperada del servidor (${res.status}).`;
+  }
+  return snippet || `Error en la solicitud (${res.status}).`;
+}
+
 /**
  * Parsea el cuerpo de la respuesta como JSON. Cuerpo vacío devuelve {}.
  * @param {Response} res
@@ -28,7 +45,12 @@ const DEFAULT_ERROR_MESSAGE = "Error en la solicitud";
  */
 async function parseBody(res) {
   const text = await res.text();
-  return text ? JSON.parse(text) : {};
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(mensajeRespuestaNoJson(res, text));
+  }
 }
 
 /**
@@ -40,6 +62,9 @@ async function parseBody(res) {
 export function getApiErrorMessage(body, fallback = DEFAULT_ERROR_MESSAGE) {
   if (body && typeof body.message === "string" && body.message.trim()) {
     return body.message.trim();
+  }
+  if (body?.errors && Array.isArray(body.errors) && body.errors.length > 0) {
+    return body.errors.filter(Boolean).join(" ");
   }
   return fallback;
 }

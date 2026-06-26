@@ -2,8 +2,44 @@ import { requestJson } from "config/apiClient";
 
 const BASE = "/SorteoAdmin";
 
-export function listarInscripciones() {
-  return requestJson(`${BASE}/inscripciones`);
+export function listarConvocatorias() {
+  return requestJson(`${BASE}/convocatorias`);
+}
+
+export function crearConvocatoria(payload) {
+  return requestJson(`${BASE}/convocatorias`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function obtenerConvocatoria(idSorteoConvocatoria) {
+  return requestJson(`${BASE}/convocatorias/${idSorteoConvocatoria}`);
+}
+
+export function actualizarConvocatoria(idSorteoConvocatoria, payload) {
+  return requestJson(`${BASE}/convocatorias/${idSorteoConvocatoria}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function eliminarConvocatoria(idSorteoConvocatoria) {
+  return requestJson(`${BASE}/convocatorias/${idSorteoConvocatoria}`, {
+    method: "DELETE",
+  });
+}
+
+export function obtenerVistaAsociadaConvocatoria(idSorteoConvocatoria) {
+  return requestJson(`${BASE}/convocatorias/${idSorteoConvocatoria}/vista-asociada`);
+}
+
+export function listarInscripciones(idSorteoConvocatoria) {
+  const q =
+    idSorteoConvocatoria != null && idSorteoConvocatoria !== ""
+      ? `?idSorteoConvocatoria=${encodeURIComponent(String(idSorteoConvocatoria))}`
+      : "";
+  return requestJson(`${BASE}/inscripciones${q}`);
 }
 
 export function obtenerInscripcion(idInscripcion) {
@@ -12,7 +48,6 @@ export function obtenerInscripcion(idInscripcion) {
 
 /**
  * @param {object} payload - { codigoEstado?: string, observaciones?: string|null }
- * codigoEstado vacío = no cambiar estado; omitir observaciones = no cambiar comentario guardado.
  */
 export function cambiarEstadoInscripcion(idInscripcion, payload) {
   const body = {};
@@ -29,10 +64,13 @@ export function cambiarEstadoInscripcion(idInscripcion, payload) {
   });
 }
 
-export function ejecutarSorteo(observaciones) {
+export function ejecutarSorteo(idSorteoConvocatoria, observaciones) {
   return requestJson(`${BASE}/ejecutar`, {
     method: "POST",
-    body: JSON.stringify({ observaciones: observaciones || null }),
+    body: JSON.stringify({
+      idSorteoConvocatoria: Number(idSorteoConvocatoria),
+      observaciones: observaciones || null,
+    }),
   });
 }
 

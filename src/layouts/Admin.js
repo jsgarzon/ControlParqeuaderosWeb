@@ -23,6 +23,23 @@ import sidebarImage from "images/pexels-fotografiagmazg-9977413.jpg";
 
 const RUTA_SIN_ACCESO = "/admin/sin-acceso";
 
+/** Oculta del menú lateral las rutas de perfil (ahora en el dropdown de la barra superior). */
+function filtrarMenuSinPerfilUsuario(items) {
+  const omit = new Set(["/admin/user", "/admin/residentes/form"]);
+  if (!Array.isArray(items)) return [];
+  return items
+    .map((node) => {
+      if (node.esGrupo && node.hijos?.length) {
+        const hijos = node.hijos.filter((h) => !omit.has(h.ruta));
+        if (hijos.length === 0) return null;
+        return { ...node, hijos };
+      }
+      if (omit.has(node.ruta)) return null;
+      return node;
+    })
+    .filter(Boolean);
+}
+
 function Admin() {
   const [image, setImage] = React.useState(sidebarImage);
   const [color, setColor] = React.useState("black");
@@ -55,6 +72,11 @@ function Admin() {
       cancelled = true;
     };
   }, []);
+
+  const sidebarMenuFiltrado = React.useMemo(
+    () => filtrarMenuSinPerfilUsuario(sidebarMenu),
+    [sidebarMenu]
+  );
 
   const getRoutes = () =>
     adminRegisteredRoutes.map((def, key) => (
@@ -89,6 +111,7 @@ function Admin() {
       path.includes("/admin/parqueaderos/parqueadero/form") ||
       path.includes("/admin/parqueaderos/carga-masiva") ||
       path.includes("/usuarios/nuevo") ||
+      path.includes("/admin/residentes/nuevo") ||
       path.includes("/admin/residentes/form") ||
       path.includes("/admin/permisos/perfil/") ||
       path.startsWith("/admin/gestion-financiera")
@@ -145,14 +168,15 @@ function Admin() {
     !isAdministrador() && isAdminOnlyPath && !residenteTieneBypassEnPath;
 
   const rutasPermitidas = React.useMemo(() => {
-    const base = MenuService.collectRutasPermitidasDesdeMenu(sidebarMenu);
-    if (!esSuperGlobal && esResidente()) {
-      const m = new Set(base);
+    const base = MenuService.collectRutasPermitidasDesdeMenu(sidebarMenuFiltrado);
+    const m = new Set(base);
+    if (esResidente()) {
       m.add("/admin/residentes/form");
-      return Array.from(m);
+    } else {
+      m.add("/admin/user");
     }
-    return base;
-  }, [sidebarMenu, esSuperGlobal]);
+    return Array.from(m);
+  }, [sidebarMenuFiltrado]);
 
   React.useEffect(() => {
     document.documentElement.scrollTop = 0;
@@ -268,12 +292,12 @@ function Admin() {
         <Sidebar
           color={color}
           image={hasImage ? image : ""}
-          menuItems={sidebarMenu}
+          menuItems={sidebarMenuFiltrado}
           menuLoading={menuLoading}
           menuError={menuLoadError}
         />
         <div className="main-panel" ref={mainPanel}>
-          <AdminNavbar sidebarMenu={sidebarMenu} />
+          <AdminNavbar sidebarMenu={sidebarMenuFiltrado} />
           <div
             className={`content${isFormFullWidthPage ? " content-form-full-width" : ""}${
               isFormMinHeightPage ? " content-form-min-height" : ""

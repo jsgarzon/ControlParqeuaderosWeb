@@ -7,7 +7,7 @@ import { Card, Form, Container, Row, Col, Spinner } from "react-bootstrap";
 
 import * as ResidentesService from "services/ResidentesService";
 import * as ConjuntosService from "services/ConjuntosService";
-import { isAdministradorPerfil1, getConjuntoAlcance, esResidente } from "config/auth";
+import { isAdministradorPerfil1, getConjuntoAlcance, esResidente, isAdministrador } from "config/auth";
 import {
   AdminCancelButton,
   AdminGuardarButton,
@@ -25,6 +25,8 @@ function NuevoResidente() {
   const editResidenteId = location.state?.editResidenteId;
   /** Edición desde listado administración (usa PUT /residentes/id). */
   const esCatalogoListaEdicionAdmin = editResidenteId != null && !esResidente();
+  const esAltaAdmin =
+    !esResidente() && isAdministrador() && editResidenteId == null;
   /** Autogestión con sesión de portal residente (PUT mi-perfil). */
   const esAutogestionResidente = esResidente();
 
@@ -220,7 +222,7 @@ function NuevoResidente() {
       return;
     }
     setError(null);
-    if (esCatalogoListaEdicionAdmin) setShowConfirmModal(true);
+    if (esCatalogoListaEdicionAdmin || esAltaAdmin) setShowConfirmModal(true);
     else doSave();
   };
 
@@ -529,14 +531,27 @@ function NuevoResidente() {
       <ConfirmModal
         isOpen={showConfirmModal}
         toggle={() => setShowConfirmModal(false)}
-        title="Confirmar actualizar residente"
-        primaryLabel="Actualizar"
+        title={
+          esCatalogoListaEdicionAdmin
+            ? "Confirmar actualizar residente"
+            : "Confirmar crear residente"
+        }
+        primaryLabel={esCatalogoListaEdicionAdmin ? "Actualizar" : "Guardar"}
         onPrimaryClick={doSave}
         secondaryLabel="Cancelar"
         primaryDisabled={saving}
       >
-        ¿Confirma actualizar a{" "}
-        <strong>{[nombres, apellidos].filter(Boolean).join(" ") || "seleccionado"}</strong>?
+        {esCatalogoListaEdicionAdmin ? (
+          <>
+            ¿Confirma actualizar a{" "}
+            <strong>{[nombres, apellidos].filter(Boolean).join(" ") || "seleccionado"}</strong>?
+          </>
+        ) : (
+          <>
+            ¿Confirma crear al residente{" "}
+            <strong>{[nombres, apellidos].filter(Boolean).join(" ") || "nuevo"}</strong>?
+          </>
+        )}
       </ConfirmModal>
 
       <MessageModal
